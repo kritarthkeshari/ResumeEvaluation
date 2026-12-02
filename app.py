@@ -14,14 +14,25 @@ from dataclasses import asdict
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 
-from src.ingest import extract as ingest_extract
+import os as _os
+from src.ingest import extract_resume, is_pdf, SUPPORTED_EXTS
 from src.segment import segment as segment_lines
 from src.extract import find_skills
 from src.scoring.aggregate import evaluate
+from src.taxonomy import normalize_track
 #from src.report import parse_confidence  # <- confirm this matches your report.py signature
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 CORS(app)  # allows the frontend to call this API even if served from a different origin
+
+# Warm the slim NLP model at import. With `gunicorn --preload` this loads once in
+# the master process and is shared across workers via copy-on-write, so the model
+# fits in a small memory budget and the first request isn't slow.
+try:
+    from src.extract import _nlp as _warm_nlp
+    _warm_nlp()
+except Exception:                                    # model missing -> fail on first use, not import
+    pass
 
 
 @app.route("/")
@@ -37,32 +48,37 @@ def score_resume():
     resume_file = request.files["resume"]
     if resume_file.filename == "":
         return jsonify({"error": "No file selected."}), 400
-    if not resume_file.filename.lower().endswith(".pdf"):
-        return jsonify({"error": "Please upload a PDF file."}), 400
+    ext = _os.path.splitext(resume_file.filename)[1].lower()
+    if ext not in SUPPORTED_EXTS:
+        return jsonify({"error": "Please upload a PDF or Word (.docx) file."}), 400
 
     jd_text = request.form.get("jd_text", "").strip() or None
+    track = normalize_track(request.form.get("track"))   # "btech" (default) or "mba"
 
     tmp_path = None
     try:
-        # save the upload to a temp path — ingest.extract() reads from disk
-        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
+        # save the upload to a temp path — the extractor reads from disk
+        with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
             resume_file.save(tmp.name)
             tmp_path = tmp.name
 
-        # ---- your existing pipeline, called exactly as run_score.py calls it ----
-        lines = ingest_extract(tmp_path)
+        # ---- same pipeline as run_score.py, format-agnostic from here ----
+        lines = extract_resume(tmp_path)
         sections, body_size = segment_lines(lines)
-        result = evaluate(sections, pdf_path=tmp_path, jd_text=jd_text)
-        #confidence = parse_confidence(sections, tmp_path)
-        skills = sorted(find_skills(sections))
+        # the ATS image check only applies to real PDFs; a .docx has no page geometry
+        pdf_path = tmp_path if is_pdf(tmp_path) else None
+        result = evaluate(sections, pdf_path=pdf_path, jd_text=jd_text, track=track)
+        skills = sorted(find_skills(sections, track))
 
         return jsonify({
+            "track": track,
             "subscores": [asdict(s) for s in result["subscores"]],
             "total": result["total"],
             "max": result["max"],
             "percent": round(result["percent"], 1),
             "overall_band": result["overall_band"],
-            #"parse_confidence": confidence,
+            "priorities": result.get("priorities", []),
+            "contact": result.get("contact", {}),
             "skills_detected": skills,
         })
 
@@ -76,4 +92,8 @@ def score_resume():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    # Local dev entry point. In production, gunicorn imports `app:app` directly
+    # (see Procfile / render.yaml) and this block is not used.
+    port = int(os.environ.get("PORT", 5000))
+    debug = os.environ.get("FLASK_DEBUG", "1") == "1"
+    app.run(host="0.0.0.0", port=port, debug=debug)

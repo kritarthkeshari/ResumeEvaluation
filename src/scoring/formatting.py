@@ -1,12 +1,18 @@
 """Phase 5d: Formatting Style — font consistency, alignment, spacing, ATS-friendliness.
 The one scorer that needs PDF geometry (font/size/bbox), preserved since Phase 2.
-Impossible on flattened text — this is the payoff for keeping layout data."""
+Impossible on flattened text — this is the payoff for keeping layout data.
+
+Track-agnostic by design: formatting is a property of the document, not the domain,
+so a B.Tech and an MBA resume with identical layout score identically here.
+"""
 import re
 from statistics import median
 from src.scoring.common import SubScore, BANDS
 
+
 def _flat(sections):
     return [l for lines in sections.values() for l in lines]
+
 
 def _family(font):
     """Normalize a PDF font name to a base family: drop subset prefix + style tokens."""
@@ -17,33 +23,39 @@ def _family(font):
         f = f.replace(tok, " ")
     return re.sub(r"\s+|\d+", "", f) or font.lower()
 
+
 def _font_consistency(lines):
     families = {_family(l.font) for l in lines}
     ns = len({round(l.size) for l in lines})
     nf = len(families)
-    fam_s  = {1: 1.0, 2: 1.0, 3: 0.7}.get(nf, 0.4)       # 1-2 families = clean
-    size_s = 1.0 if ns <= 4 else 0.7 if ns <= 6 else 0.5 if ns <= 8 else 0.3
+    # 1-2 families reads as deliberate; 3 is tolerable; 4+ looks inconsistent.
+    fam_s  = {1: 1.0, 2: 1.0, 3: 0.65}.get(nf, 0.35)
+    # A clean resume uses ~3-4 sizes (name, headings, body, small). More = noise.
+    size_s = 1.0 if ns <= 4 else 0.75 if ns <= 6 else 0.5 if ns <= 8 else 0.3
     return 0.6 * fam_s + 0.4 * size_s, nf, ns, sorted(families)
 
-def _alignment(lines, n_cols):
-    """Share of lines aligned to the few dominant left edges (2 per column expected)."""
-    xs = sorted(round(l.x0) for l in lines)
+
+def _cluster_left_edges(xs, tol=4):
+    """Group sorted x0 values into clusters whose members sit within `tol` px."""
     clusters, cur = [], [xs[0]]
     for x in xs[1:]:
-        (cur if x - cur[-1] <= 4 else clusters.append(cur) or (cur := [x])) and None
-        if x - cur[-1] <= 4 and cur[-1] != x:
-            cur.append(x)
-    # simpler, robust clustering:
-    clusters, cur = [], [xs[0]]
-    for x in xs[1:]:
-        if x - cur[-1] <= 4:
+        if x - cur[-1] <= tol:
             cur.append(x)
         else:
-            clusters.append(cur); cur = [x]
+            clusters.append(cur)
+            cur = [x]
     clusters.append(cur)
+    return clusters
+
+
+def _alignment(lines, n_cols):
+    """Share of lines aligned to the few dominant left edges (~2 per column expected)."""
+    xs = sorted(round(l.x0) for l in lines)
+    clusters = _cluster_left_edges(xs)
     clusters.sort(key=len, reverse=True)
     keep = 2 * max(n_cols, 1)                             # margin + indent, per column
     return sum(len(c) for c in clusters[:keep]) / len(lines), len(clusters)
+
 
 def _spacing(sections):
     """SOFT signal: consistency of vertical gaps between consecutive lines per column."""
@@ -56,15 +68,16 @@ def _spacing(sections):
             ys = sorted(l.y0 for l in cl)
             gaps += [b - a for a, b in zip(ys, ys[1:]) if 0 < b - a < 60]
     if len(gaps) < 4:
-        return 1.0, 0.0                                   # too little to judge → don't penalize
+        return 1.0, 0.0                                   # too little to judge -> don't penalize
     med = median(gaps) or 1
     ratio = median([abs(g - med) for g in gaps]) / med
-    return (1.0 if ratio <= 0.4 else 0.7 if ratio <= 0.8 else 0.5), round(ratio, 2)
+    return (1.0 if ratio <= 0.4 else 0.7 if ratio <= 0.8 else 0.45), round(ratio, 2)
+
 
 def _ats(pdf_path, n_cols):
     penalties, notes, n_images = 0.0, [], 0
     if n_cols >= 2:
-        penalties += 0.4; notes.append("multi-column (ATS-risky)")
+        penalties += 0.45; notes.append("multi-column (ATS-risky)")
     if pdf_path:
         try:
             import fitz
@@ -74,15 +87,16 @@ def _ats(pdf_path, n_cols):
         except Exception:
             pdf_path = None
     if n_images:
-        penalties += min(0.15 * n_images, 0.4); notes.append(f"{n_images} image(s)")
+        penalties += min(0.15 * n_images, 0.45); notes.append(f"{n_images} image(s)")
     if pdf_path is None:
         notes.append("image check skipped")
     return max(0.0, 1.0 - penalties), notes
 
+
 def score(sections, pdf_path=None):
     lines = _flat(sections)
     if not lines:
-        return SubScore("Formatting Style", 1, BANDS[1], "no text extracted", {})
+        return SubScore("Formatting Style", 1, BANDS[1], "no text could be extracted", {})
     n_cols = max((l.column for l in lines), default=0) + 1
 
     font_s, nf, ns, fams = _font_consistency(lines)
@@ -91,7 +105,17 @@ def score(sections, pdf_path=None):
     ats_s, ats_notes     = _ats(pdf_path, n_cols)
 
     composite = 0.30 * font_s + 0.25 * align_s + 0.15 * space_s + 0.30 * ats_s
-    sc = 5 if composite >= 0.90 else 4 if composite >= 0.75 else 3 if composite >= 0.55 else 2
+    # strict banding — a genuine 1 is reachable for chaotic layouts
+    if   composite >= 0.93: sc = 5
+    elif composite >= 0.78: sc = 4
+    elif composite >= 0.62: sc = 3
+    elif composite >= 0.45: sc = 2
+    else:                   sc = 1
+
+    # a 5 means EXCELLENT, not merely tidy: near-perfect alignment to a clean grid,
+    # single-column, and ATS-clean. Good-but-not-flawless layouts top out at 4.
+    if sc == 5 and not (align_s >= 0.88 and n_cols == 1 and ats_s >= 0.95):
+        sc = 4
 
     reason = (f"{nf} font family(ies), {ns} sizes; {align_s*100:.0f}% of lines aligned; "
               f"{'single' if n_cols == 1 else n_cols}-column"

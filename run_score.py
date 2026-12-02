@@ -1,7 +1,8 @@
 import os, sys
-from src.ingest import extract
+from src.ingest import extract_resume, is_pdf
 from src.segment import segment
 from src.scoring.aggregate import evaluate
+from src.taxonomy import normalize_track
 
 # what each CRPC parameter assesses (printed under its score)
 DESCRIPTIONS = {
@@ -12,20 +13,22 @@ DESCRIPTIONS = {
 }
 
 path = sys.argv[1] if len(sys.argv) > 1 else "data/raw/sample.pdf"
-sections, _ = segment(extract(path))
+track = normalize_track(sys.argv[2] if len(sys.argv) > 2 else "btech")  # usage: run_score.py <pdf|docx> [btech|mba]
+sections, _ = segment(extract_resume(path))
 
 jd_text = None
 if os.path.exists("data/jd.txt"):
     with open("data/jd.txt", encoding="utf-8") as f:
         jd_text = f.read().strip() or None
 
-r = evaluate(sections, pdf_path=path, jd_text=jd_text)
+r = evaluate(sections, pdf_path=(path if is_pdf(path) else None), jd_text=jd_text, track=track)
 
 W = 62
 print("=" * W)
 print("RESUME ASSESSMENT REPORT".center(W))
 print("=" * W)
 print(f"File            : {os.path.basename(path)}")
+print(f"Track           : {track.upper()}")
 print(f"Job description : {'provided' if jd_text else 'not provided'}")
 print()
 

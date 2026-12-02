@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environment — never deploy this (platform-specific, huge)
+.venv/
+venv/
+env/
+
+# Local tooling / editor
+.claude/
+.vscode/
+tempCodeRunnerFile.py
+
+# Runtime / data
+*.log
+data/jd.txt
+uploads/
+
+# OS
+.DS_Store
+Thumbs.db

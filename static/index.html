@@ -3,341 +3,675 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resume Audit</title>
+<title>ResumeAudit — Rubric-Grade Resume Scoring</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Inter:wght@400;450;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg-navy: #0B1638;
-    --card-frame: #16224a;
-    --card-bg: #FFFFFF;
-    --ink: #1A2233;
-    --ink-soft: #8791A8;
-    --border: #E4E7EE;
-    --field-bg: #F7F8FC;
-    --accent: #3E7BFA;
-    --accent-dark: #2F63D6;
-    --accent-wash: #EAF1FF;
-    --green: #1FAE6A;
-    --green-wash: #E7F8EF;
-    --amber: #C98A0E;
-    --amber-wash: #FBF3E1;
-    --red: #E5484D;
-    --red-wash: #FBE9EA;
-    --radius-lg: 26px;
-    --radius-md: 14px;
-    --radius-sm: 10px;
+    /* ---- warm editorial canvas ---- */
+    --canvas:     #EFEAE0;
+    --canvas-2:   #E8E2D5;
+    --paper:      #FFFDF8;
+    --ink:        #1C1813;
+    --ink-soft:   #595248;
+    --ink-faint:  #938A7B;
+    --line:       #E8E1D3;
+    --line-soft:  #F1ECE1;
+    --field:      #F5F1E8;
+
+    /* ---- dark surfaces (rail + footer) ---- */
+    --rail-1:     #0C2B22;
+    --rail-2:     #081d17;
+    --rail-ink:   #F3EFE4;
+    --rail-soft:  #AEB9AF;
+    --rail-faint: #6E7D72;
+    --rail-line:  rgba(243,239,228,0.14);
+    --rail-field: rgba(243,239,228,0.055);
+
+    /* ---- accents ---- */
+    --emerald:      #0F6B4A;
+    --emerald-ink:  #0A4C34;
+    --emerald-wash: #E4F0EA;
+    --gold:         #C79A45;
+    --gold-soft:    #E4C87E;
+    --gold-ink:     #8A6517;
+    --gold-wash:    #F6EDD8;
+
+    /* ---- bands (muted, classy) ---- */
+    --ex: #0E7C57;  --ex-wash: #E3F2EC;
+    --gd: #2C6CB0;  --gd-wash: #E7EFF8;
+    --sa: #B4832A;  --sa-wash: #F7EFDB;
+    --ni: #B2423C;  --ni-wash: #F8E8E5;
+
+    --r-2xl: 28px;
+    --r-xl:  22px;
+    --r-lg:  16px;
+    --r-md:  12px;
+    --r-sm:  9px;
+
+    --serif: 'Fraunces', 'Georgia', serif;
+    --sans:  'Inter', system-ui, -apple-system, sans-serif;
+    --mono:  'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
+
+    --ease: cubic-bezier(0.22, 0.61, 0.26, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --maxw: 1180px;
   }
 
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+  /* ---- refined scrollbars ---- */
+  * { scrollbar-width: thin; scrollbar-color: #cdbfa6 transparent; }
+  *::-webkit-scrollbar { width: 12px; height: 12px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: #cdc0a8; border-radius: 99px; border: 3px solid var(--canvas); background-clip: padding-box; }
+  *::-webkit-scrollbar-thumb:hover { background: #b6a689; background-clip: padding-box; }
 
   body {
     margin: 0;
-    min-height: 100vh;
-    background-color: var(--bg-navy);
+    color: var(--ink);
+    background-color: var(--canvas);
     background-image:
-      repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 2px, transparent 2px, transparent 16px),
-      repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 16px);
-    color: var(--ink);
-    font-family: 'Inter', sans-serif;
-    line-height: 1.55;
+      radial-gradient(1200px 680px at 85% -4%, rgba(199,154,69,0.10), transparent 60%),
+      radial-gradient(1100px 820px at -8% 42%, rgba(15,107,74,0.07), transparent 55%);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    display: flex;
-    justify-content: center;
-    padding: 64px 20px;
+    text-rendering: optimizeLegibility;
   }
 
-  .page { width: 100%; max-width: 560px; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding-left: clamp(16px, 4vw, 40px); padding-right: clamp(16px, 4vw, 40px); }
 
-  .frame {
-    background: var(--card-frame);
-    border-radius: var(--radius-lg);
-    padding: 9px;
-    box-shadow: 0 30px 60px -20px rgba(4,9,26,0.6), 0 12px 24px -12px rgba(4,9,26,0.4);
+  a { color: inherit; text-decoration: none; }
+
+  /* reveal-on-scroll */
+  .reveal { opacity: 0; transform: translateY(22px); }
+  .reveal.in { animation: rise 0.7s var(--ease-out) forwards; }
+  @keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+  /* ================= HEADER ================= */
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(247,243,235,0.5);
+    backdrop-filter: saturate(170%) blur(22px);
+    -webkit-backdrop-filter: saturate(170%) blur(22px);
+    border-bottom: 1px solid rgba(255,255,255,0.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+    transition: border-color 0.3s var(--ease), background 0.3s var(--ease), box-shadow 0.3s var(--ease);
   }
-  .frame + .frame { margin-top: 28px; }
+  .site-header.scrolled {
+    background: rgba(244,240,231,0.66);
+    border-bottom-color: rgba(232,225,211,0.9);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 14px 34px -24px rgba(20,16,10,0.45);
+  }
+  .header-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+    background: linear-gradient(145deg, var(--gold-soft), var(--gold));
+    display: flex; align-items: center; justify-content: center;
+    color: var(--rail-2); font-family: var(--serif); font-weight: 700; font-size: 17px;
+    box-shadow: 0 6px 16px -6px rgba(199,154,69,0.7), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .brand-word { font-family: var(--serif); font-weight: 600; font-size: 19px; letter-spacing: -0.01em; color: var(--ink); }
+  .brand-word em { font-style: normal; color: var(--gold-ink); }
+  .nav { display: flex; align-items: center; gap: 8px; }
+  .nav-link {
+    font-size: 13px; font-weight: 500; color: var(--ink-soft); padding: 8px 13px; border-radius: 999px;
+    transition: color 0.2s var(--ease), background 0.2s var(--ease);
+  }
+  .nav-link:hover { color: var(--ink); background: rgba(28,24,19,0.05); }
+  .nav-cta {
+    font-size: 13px; font-weight: 600; color: var(--emerald-ink);
+    padding: 9px 16px; border-radius: 999px; border: 1px solid var(--emerald);
+    background: var(--emerald-wash);
+    transition: transform 0.2s var(--ease-out), box-shadow 0.25s var(--ease), background 0.2s var(--ease);
+  }
+  .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 20px -12px rgba(15,107,74,0.7); background: #daeadf; }
+  @media (max-width: 680px) { .nav .nav-link { display: none; } }
 
-  .card { background: var(--card-bg); border-radius: 20px; padding: 44px 40px; }
+  /* ================= HERO ================= */
+  .hero { padding: clamp(48px, 8vw, 96px) 0 clamp(30px, 5vw, 52px); text-align: center; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-ink);
+    background: var(--gold-wash); border: 1px solid rgba(199,154,69,0.3); padding: 7px 15px; border-radius: 999px; margin-bottom: 26px;
+  }
+  .hero-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+  .hero h1 {
+    font-family: var(--serif); font-weight: 500; font-optical-sizing: auto;
+    font-size: clamp(38px, 6.2vw, 68px); line-height: 1.04; letter-spacing: -0.025em;
+    margin: 0 auto 22px; max-width: 16ch; color: var(--ink);
+  }
+  .hero h1 em { font-style: italic; color: var(--emerald); }
+  .hero p { font-size: clamp(15px, 1.6vw, 18px); color: var(--ink-soft); line-height: 1.6; margin: 0 auto 30px; max-width: 58ch; }
+  .trust { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
+  .trust span {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-soft);
+    background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .trust span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--emerald); }
 
-  .eyebrow {
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--accent);
-    margin-bottom: 14px;
+  /* ================= TOOL SHELL ================= */
+  .tool-section { padding: clamp(14px, 2vw, 26px) 0 clamp(56px, 7vw, 96px); scroll-margin-top: 86px; }
+  .shell {
+    display: grid; grid-template-columns: 448px 1fr;
+    background: var(--paper); border-radius: var(--r-2xl); overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.6);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.7) inset, 0 50px 100px -44px rgba(14,30,22,0.5), 0 24px 48px -32px rgba(14,30,22,0.34);
   }
 
-  .card h1 {
-    font-family: 'Poppins', sans-serif;
-    font-size: 30px;
-    font-weight: 700;
-    margin: 0 0 10px;
-    color: var(--ink);
+  /* ---- LEFT RAIL (dark input console) ---- */
+  .rail {
+    position: relative; padding: 38px 36px 34px; color: var(--rail-ink);
+    background: radial-gradient(130% 80% at 15% 0%, rgba(199,154,69,0.16), transparent 55%), linear-gradient(165deg, var(--rail-1), var(--rail-2));
+    display: flex; flex-direction: column; overflow: hidden;
   }
+  .rail::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(243,239,228,0.045) 1px, transparent 1px); background-size: 22px 22px; pointer-events: none; opacity: 0.8; }
+  .rail::after { content: ""; position: absolute; left: -30%; top: -30%; width: 160%; height: 70%; background: radial-gradient(closest-side, rgba(226,200,126,0.14), transparent 70%); pointer-events: none; animation: aurora 14s var(--ease) infinite alternate; }
+  @keyframes aurora { from { transform: translate(-4%, -2%) scale(1); } to { transform: translate(8%, 6%) scale(1.15); } }
+  .rail > * { position: relative; z-index: 1; }
 
-  .tagline { color: var(--ink-soft); font-size: 14.5px; margin: 0 0 32px; max-width: 46ch; }
+  .rail-head { margin-bottom: 26px; }
+  .rail-step { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-soft); margin: 0 0 9px; }
+  .rail-title { font-family: var(--serif); font-weight: 500; font-size: 27px; line-height: 1.12; letter-spacing: -0.01em; margin: 0 0 8px; color: var(--rail-ink); }
+  .rail-sub { color: var(--rail-soft); font-size: 13.5px; line-height: 1.55; margin: 0; max-width: 34ch; }
 
-  .field { margin-bottom: 22px; }
-  .field > label {
-    display: block;
-    font-weight: 600;
-    font-size: 14px;
-    color: var(--ink);
-    margin-bottom: 10px;
+  .form-wrap { margin-top: 30px; }
+  .field { margin-bottom: 20px; }
+  .field-label { display: block; font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.13em; text-transform: uppercase; color: var(--rail-soft); margin-bottom: 11px; }
+  .field-label .optional { color: var(--rail-faint); text-transform: none; letter-spacing: 0.02em; font-family: var(--sans); font-size: 11.5px; }
+
+  .track-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .track-opt {
+    position: relative; display: flex; flex-direction: column; gap: 3px;
+    border: 1px solid var(--rail-line); border-radius: var(--r-md); background: var(--rail-field); padding: 13px 15px; cursor: pointer;
+    transition: border-color 0.25s var(--ease), background 0.25s var(--ease), transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
   }
-  .optional { font-weight: 400; color: var(--ink-soft); font-size: 13px; }
+  .track-opt:hover { border-color: rgba(226,200,126,0.5); transform: translateY(-1px); }
+  .track-opt input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
+  .track-name { font-family: var(--serif); font-weight: 600; font-size: 16px; color: var(--rail-ink); }
+  .track-desc { font-size: 11px; color: var(--rail-faint); line-height: 1.4; }
+  .track-opt:has(input:checked) { border-color: var(--gold); background: rgba(199,154,69,0.14); box-shadow: 0 0 0 1px var(--gold) inset, 0 10px 24px -14px rgba(199,154,69,0.8); }
+  .track-opt:has(input:checked) .track-name { color: var(--gold-soft); }
+  .track-opt:has(input:checked)::after { content: ""; position: absolute; top: 11px; right: 11px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold-soft); box-shadow: 0 0 0 3px rgba(226,200,126,0.25); animation: pop 0.3s var(--ease-out); }
+  .track-opt:focus-within { box-shadow: 0 0 0 3px rgba(226,200,126,0.4); border-color: var(--gold); }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
 
   .dropzone {
-    position: relative;
-    display: block;
-    border: 2px dashed var(--border);
-    border-radius: var(--radius-md);
-    background: var(--field-bg);
-    padding: 32px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    position: relative; display: block; text-align: center; cursor: pointer;
+    border: 1.5px dashed rgba(243,239,228,0.28); border-radius: var(--r-lg); background: var(--rail-field); padding: 24px 20px;
+    transition: border-color 0.25s var(--ease), background 0.25s var(--ease), box-shadow 0.25s var(--ease);
   }
-  .dropzone.dragging { border-color: var(--accent); background: var(--accent-wash); }
-  .dropzone.has-file { border-style: solid; border-color: var(--green); background: var(--green-wash); }
-  .dropzone:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
-
-  .dropzone-icon {
-    width: 52px; height: 52px;
-    border-radius: 50%;
-    background: var(--accent-wash);
-    color: var(--accent);
-    display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 14px;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-  .dropzone.has-file .dropzone-icon { background: var(--green-wash); color: var(--green); }
-
-  #dropzoneText { font-size: 14.5px; color: var(--ink); margin: 0; }
-  .browse-link { color: var(--accent); font-weight: 600; text-decoration: underline; }
-  .dropzone .hint { font-size: 12.5px; color: var(--ink-soft); margin: 8px 0 0; }
+  .dropzone:hover { border-color: rgba(226,200,126,0.6); background: rgba(243,239,228,0.08); }
+  .dropzone.dragging { border-color: var(--gold-soft); background: rgba(199,154,69,0.14); box-shadow: 0 0 0 4px rgba(226,200,126,0.18); }
+  .dropzone.has-file { border-style: solid; border-color: rgba(78,197,150,0.6); background: rgba(15,107,74,0.18); }
+  .dropzone:focus-within { outline: none; box-shadow: 0 0 0 3px rgba(226,200,126,0.4); border-color: var(--gold-soft); }
+  .dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; width: 100%; height: 100%; }
+  .dz-icon { width: 46px; height: 46px; border-radius: 13px; margin: 0 auto 13px; background: rgba(243,239,228,0.08); color: var(--gold-soft); display: flex; align-items: center; justify-content: center; border: 1px solid var(--rail-line); transition: transform 0.3s var(--ease-out), color 0.25s var(--ease); }
+  .dropzone:hover .dz-icon { transform: translateY(-2px); }
+  .dropzone.has-file .dz-icon { color: #69d6a6; }
+  #dzText { font-size: 13.5px; color: var(--rail-ink); margin: 0; }
+  #dzText strong { font-weight: 600; }
+  .browse { color: var(--gold-soft); font-weight: 600; }
+  .dz-hint { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; color: var(--rail-faint); margin: 9px 0 0; text-transform: uppercase; }
 
   textarea {
-    width: 100%;
-    border: 1.5px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--field-bg);
-    padding: 14px;
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-    color: var(--ink);
-    resize: vertical;
+    width: 100%; border: 1px solid var(--rail-line); border-radius: var(--r-md); background: var(--rail-field); padding: 13px 15px; color: var(--rail-ink);
+    font-family: var(--sans); font-size: 13.5px; resize: vertical; min-height: 78px;
+    transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), background 0.25s var(--ease);
   }
-  textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+  textarea::placeholder { color: var(--rail-faint); }
+  textarea:focus-visible { outline: none; border-color: var(--gold-soft); background: rgba(243,239,228,0.08); box-shadow: 0 0 0 3px rgba(226,200,126,0.16); }
 
-  button[type="submit"] {
-    width: 100%;
-    font-family: 'Inter', sans-serif;
-    font-size: 15.5px;
-    font-weight: 700;
-    color: #fff;
-    background: linear-gradient(180deg, var(--accent), var(--accent-dark));
-    border: none;
-    border-radius: 999px;
-    padding: 16px;
-    cursor: pointer;
-    box-shadow: 0 14px 26px -10px rgba(62,123,250,0.6);
-    transition: transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  .submit {
+    position: relative; overflow: hidden; width: 100%; margin-top: 4px;
+    font-family: var(--sans); font-size: 15px; font-weight: 600; color: var(--rail-2);
+    background: linear-gradient(145deg, var(--gold-soft), var(--gold)); border: none; border-radius: 13px; padding: 15px 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    box-shadow: 0 16px 30px -14px rgba(199,154,69,0.9), inset 0 1px 0 rgba(255,255,255,0.45);
+    transition: transform 0.18s var(--ease-out), box-shadow 0.25s var(--ease), filter 0.2s var(--ease), opacity 0.2s var(--ease);
   }
-  button[type="submit"]:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 18px 30px -10px rgba(62,123,250,0.7); }
-  button[type="submit"]:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 3px; }
-  button[type="submit"]:disabled { opacity: 0.6; cursor: wait; transform: none; }
+  .submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 24px 40px -16px rgba(199,154,69,0.95); filter: brightness(1.03); }
+  .submit:active:not(:disabled) { transform: translateY(0); }
+  .submit:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(226,200,126,0.55), 0 16px 30px -14px rgba(199,154,69,0.9); }
+  .submit:disabled { opacity: 0.7; cursor: wait; }
+  .submit svg { transition: transform 0.25s var(--ease-out); }
+  .submit:hover:not(:disabled) svg { transform: translateX(4px); }
+  .spinner { width: 15px; height: 15px; border: 2px solid rgba(8,29,23,0.3); border-top-color: var(--rail-2); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
-  .error {
-    margin-top: 14px;
-    color: var(--red);
-    font-size: 13.5px;
-    background: var(--red-wash);
-    border-radius: var(--radius-sm);
-    padding: 10px 14px;
-  }
+  .sample-link { display: block; width: 100%; text-align: center; margin-top: 14px; background: none; border: none; cursor: pointer; padding: 5px; font-family: var(--sans); font-size: 12.5px; color: var(--rail-faint); transition: color 0.2s var(--ease); }
+  .sample-link:hover { color: var(--gold-soft); }
+  .sample-link u { text-underline-offset: 2px; text-decoration-color: rgba(226,200,126,0.5); }
+  .error { margin-top: 15px; color: #ffd9d6; font-size: 13px; line-height: 1.5; background: rgba(178,66,60,0.22); border: 1px solid rgba(255,150,145,0.3); border-radius: var(--r-md); padding: 11px 14px; display: flex; gap: 9px; align-items: flex-start; animation: rise 0.4s var(--ease-out) both; }
+  .error svg { flex-shrink: 0; margin-top: 1px; }
 
-  /* ---- results ---- */
-  .results-card { padding-top: 40px; }
-  .total-block { text-align: center; margin-bottom: 28px; }
-  .total-ring {
-    --pct: 0;
-    width: 128px; height: 128px;
-    border-radius: 50%;
-    background: conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--field-bg) 0);
-    display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 16px;
-  }
-  .total-ring-inner {
-    width: 102px; height: 102px;
-    border-radius: 50%;
-    background: #fff;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-  .total-number { font-family: 'Poppins', sans-serif; font-size: 34px; font-weight: 700; line-height: 1; }
-  .total-max { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+  /* ---- RIGHT PANEL (report) ---- */
+  .report-panel { padding: 40px 42px; min-height: 620px; background: linear-gradient(180deg, #fffefa, #faf6ee); display: flex; flex-direction: column; }
+  .results-pane { flex: 1; display: flex; flex-direction: column; }
 
-  .band-pill, .overall-band-pill {
-    display: inline-block;
-    font-weight: 700;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-  .band-pill { font-size: 11.5px; letter-spacing: 0.02em; padding: 4px 11px; }
-  .overall-band-pill { font-size: 13px; padding: 6px 16px; }
+  .empty { margin: auto; text-align: center; padding: 24px 8px; max-width: 340px; animation: rise 0.6s var(--ease-out) both; }
+  .empty-gauge { width: 116px; height: 116px; border-radius: 50%; margin: 0 auto 22px; border: 2px dashed #d8cfba; display: flex; align-items: center; justify-content: center; color: var(--ink-faint); font-family: var(--serif); font-size: 17px; animation: breathe 4s var(--ease) infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.04); opacity: 1; } }
+  .empty h3 { font-family: var(--serif); font-weight: 600; font-size: 22px; color: var(--ink); margin: 0 0 9px; letter-spacing: -0.01em; }
+  .empty p { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 22px; line-height: 1.6; }
+  .empty-rubric { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .empty-rubric span { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; background: var(--paper); }
 
-  .band-excellent { background: var(--green-wash); color: var(--green); }
-  .band-good { background: var(--accent-wash); color: var(--accent-dark); }
-  .band-satisfactory { background: var(--amber-wash); color: var(--amber); }
-  .band-need-improvement { background: var(--red-wash); color: var(--red); }
+  .report { animation: rise 0.6s var(--ease-out) both; }
 
-  .fill-excellent { background: var(--green); }
-  .fill-good { background: var(--accent); }
-  .fill-satisfactory { background: var(--amber); }
-  .fill-need-improvement { background: var(--red); }
+  .res-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+  .res-kicker { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }
+  .res-kicker b { color: var(--ink); font-weight: 600; }
+  .res-kicker .sep { color: #cdbfa6; margin: 0 2px; }
+  .res-pct { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--emerald-ink); background: var(--emerald-wash); border-radius: 999px; padding: 5px 12px; }
 
-  .confidence-banner {
-    border-radius: var(--radius-md);
-    padding: 14px 16px;
-    font-size: 13px;
-    margin-bottom: 24px;
-    background: var(--amber-wash);
-    color: var(--ink);
-  }
-  .confidence-banner.low { background: var(--red-wash); }
-  .confidence-banner strong { display: block; margin-bottom: 3px; }
+  .total-block { display: flex; align-items: center; gap: 30px; }
+  .gauge { --pct: 0; --ring: var(--emerald); position: relative; width: 140px; height: 140px; flex-shrink: 0; border-radius: 50%; background: conic-gradient(var(--ring) calc(var(--pct) * 1%), #ece5d6 0); display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 12px 22px rgba(15,107,74,0.18)); }
+  .gauge::after { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 8px rgba(20,16,10,0.05); }
+  .gauge-inner { position: relative; z-index: 1; text-align: center; line-height: 1; }
+  .gauge-num { font-family: var(--serif); font-weight: 600; font-size: 44px; color: var(--ink); letter-spacing: -0.02em; }
+  .gauge-max { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
+  .total-meta { flex: 1; }
+  .verdict-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin: 0 0 10px; }
+  .overall-pill { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; padding: 9px 16px; border-radius: 999px; }
+  .overall-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .verdict-note { font-size: 12.5px; color: var(--ink-faint); margin: 14px 0 0; line-height: 1.55; }
 
-  .param-list { display: flex; flex-direction: column; gap: 16px; }
-  .param-row {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 18px 20px;
-    background: var(--field-bg);
-  }
-  .param-head {
-    display: flex; justify-content: space-between; align-items: center;
-    gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
-  }
-  .param-name { font-weight: 700; font-size: 14.5px; }
+  .conf { margin: 22px 0 0; border-radius: var(--r-md); padding: 13px 15px; font-size: 12.5px; color: var(--ink); display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+  .conf.medium { background: var(--sa-wash); } .conf.low { background: var(--ni-wash); }
+  .conf svg { flex-shrink: 0; margin-top: 1px; } .conf.medium svg { color: var(--sa); } .conf.low svg { color: var(--ni); }
+  .conf strong { display: block; margin-bottom: 2px; font-weight: 600; }
 
-  .progress-track { height: 8px; background: #E8EAF1; border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
-  .progress-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+  .breakdown { margin-top: 30px; }
+  .section-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 6px; }
+  .param { padding: 18px 0; border-bottom: 1px solid var(--line-soft); opacity: 0; transform: translateY(12px); }
+  .param.in { animation: rise 0.55s var(--ease-out) forwards; }
+  .param:last-child { border-bottom: none; }
+  .param-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+  .param-name { font-family: var(--serif); font-weight: 600; font-size: 16px; color: var(--ink); letter-spacing: -0.01em; }
+  .param-right { display: flex; align-items: center; gap: 12px; }
+  .param-score { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+  .param-score b { color: var(--ink); font-weight: 600; font-size: 14px; }
+  .band-pill { font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; padding: 4px 11px; border-radius: 999px; white-space: nowrap; }
+  .meter { display: flex; gap: 5px; margin-bottom: 11px; }
+  .seg { flex: 1; height: 8px; border-radius: 4px; background: #ece5d6; }
+  .seg.on { animation: segPop 0.5s var(--ease-out) both; }
+  @keyframes segPop { from { opacity: 0; transform: scaleX(0.3); transform-origin: left; } to { opacity: 1; transform: none; } }
+  .param-reason { margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; }
 
-  .param-reason { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+  /* actionable tips under each parameter */
+  .tips { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 7px; }
+  .tip { position: relative; padding-left: 20px; font-size: 12px; color: var(--ink-soft); line-height: 1.55; }
+  .tip::before { content: ''; position: absolute; left: 3px; top: 6px; width: 7px; height: 7px; border-radius: 2px; background: var(--gold); }
+  .tip.ok { color: var(--ink-faint); }
+  .tip.ok::before { background: var(--ex); border-radius: 50%; }
 
-  .skills-block { margin-top: 30px; }
-  .skills-label { display: block; font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+  /* priority fixes panel */
+  .priorities { margin: 24px 0 4px; padding: 18px 20px 20px; border-radius: 14px;
+                background: rgba(199,154,69,0.08); border: 1px solid rgba(199,154,69,0.28); }
+  .priorities-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em;
+                      text-transform: uppercase; color: var(--ink-faint); margin-bottom: 14px;
+                      display: flex; align-items: center; gap: 8px; }
+  .priorities-label svg { color: var(--gold); }
+  .priorities ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 11px; counter-reset: p; }
+  .priorities li { position: relative; padding-left: 30px; font-size: 12.5px; color: var(--ink);
+                   line-height: 1.55; counter-increment: p; }
+  .priorities li::before { content: counter(p); position: absolute; left: 0; top: -1px;
+                           width: 19px; height: 19px; border-radius: 50%; background: var(--gold);
+                           color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 600;
+                           display: flex; align-items: center; justify-content: center; }
+
+  /* contact completeness pills */
+  .contact-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
+                 padding-top: 15px; border-top: 1px dashed rgba(199,154,69,0.3); }
+  .cpill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px;
+           padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-soft); }
+  .cpill.yes { color: var(--ex); border-color: rgba(14,124,87,0.35); background: rgba(14,124,87,0.07); }
+  .cpill.no  { color: var(--ni); border-color: rgba(178,66,60,0.35); background: rgba(178,66,60,0.06); }
+  .cpill b { font-weight: 600; }
+  .signals-toggle { margin-top: 10px; background: none; border: none; cursor: pointer; padding: 2px 0; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--emerald); display: inline-flex; align-items: center; gap: 6px; transition: color 0.2s var(--ease); }
+  .signals-toggle:hover { color: var(--emerald-ink); }
+  .signals-toggle svg { transition: transform 0.3s var(--ease); }
+  .signals-toggle.open svg { transform: rotate(180deg); }
+  .signals { overflow: hidden; max-height: 0; transition: max-height 0.4s var(--ease); }
+  .signals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 18px; padding: 12px 2px 4px; }
+  .sig { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; border-bottom: 1px dotted var(--line); padding-bottom: 5px; }
+  .sig-k { color: var(--ink-faint); font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .sig-v { color: var(--ink); font-weight: 500; text-align: right; }
+
+  .band-excellent { background: var(--ex-wash); color: var(--ex); }
+  .band-good { background: var(--gd-wash); color: var(--gd); }
+  .band-satisfactory { background: var(--sa-wash); color: var(--sa); }
+  .band-need-improvement { background: var(--ni-wash); color: var(--ni); }
+  .fill-excellent { background: var(--ex); } .fill-good { background: var(--gd); }
+  .fill-satisfactory { background: var(--sa); } .fill-need-improvement { background: var(--ni); }
+
+  .skills { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .skills-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 13px; display: flex; align-items: baseline; gap: 8px; }
+  .skills-count { color: var(--emerald-ink); font-weight: 600; background: var(--emerald-wash); border-radius: 999px; padding: 2px 9px; }
   .skills-list { display: flex; flex-wrap: wrap; gap: 8px; }
-  .skill-chip { background: var(--accent-wash); color: var(--accent-dark); font-weight: 600; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; }
+  .chip { background: var(--paper); color: var(--emerald-ink); font-weight: 500; font-size: 12px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line); opacity: 0; transform: translateY(8px); animation: chipIn 0.4s var(--ease-out) forwards; transition: border-color 0.2s var(--ease), background 0.2s var(--ease), transform 0.2s var(--ease); }
+  .chip:hover { border-color: var(--emerald); background: var(--emerald-wash); transform: translateY(-2px); }
+  @keyframes chipIn { to { opacity: 1; transform: none; } }
 
+  /* ================= PARAMETERS SECTION ================= */
+  .params-section { padding: clamp(48px, 7vw, 92px) 0; scroll-margin-top: 86px; }
+  .section-head { text-align: center; max-width: 60ch; margin: 0 auto clamp(34px, 5vw, 54px); }
+  .section-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--emerald); margin: 0 0 14px; }
+  .section-head h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 3.6vw, 42px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 14px; color: var(--ink); }
+  .section-head h2 em { font-style: italic; color: var(--emerald); }
+  .section-head p { font-size: 15.5px; color: var(--ink-soft); line-height: 1.6; margin: 0; }
+
+  .param-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .pcard {
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px 24px;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.6) inset, 0 18px 40px -30px rgba(20,16,10,0.4);
+    transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease), border-color 0.3s var(--ease);
+  }
+  .pcard:hover { transform: translateY(-5px); border-color: rgba(15,107,74,0.35); box-shadow: 0 28px 54px -30px rgba(14,30,22,0.42); }
+  .pcard-icon { width: 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center; margin-bottom: 18px; color: var(--emerald-ink); background: var(--emerald-wash); border: 1px solid rgba(15,107,74,0.14); }
+  .pcard:nth-child(even) .pcard-icon { color: var(--gold-ink); background: var(--gold-wash); border-color: rgba(199,154,69,0.22); }
+  .pcard-k { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin: 0 0 7px; }
+  .pcard h3 { font-family: var(--serif); font-weight: 600; font-size: 18px; letter-spacing: -0.01em; color: var(--ink); margin: 0 0 9px; }
+  .pcard p { font-size: 13px; line-height: 1.6; color: var(--ink-soft); margin: 0; }
+  @media (max-width: 920px) { .param-cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 540px) { .param-cards { grid-template-columns: 1fr; } }
+
+  /* ================= FOOTER ================= */
+  .site-footer {
+    position: relative; overflow: hidden; color: var(--rail-ink);
+    background: radial-gradient(120% 90% at 85% 0%, rgba(199,154,69,0.14), transparent 55%), linear-gradient(165deg, var(--rail-1), var(--rail-2));
+    margin-top: clamp(20px, 4vw, 40px);
+  }
+  .site-footer::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(243,239,228,0.045) 1px, transparent 1px); background-size: 22px 22px; opacity: 0.7; pointer-events: none; }
+  .footer-inner { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 40px 0; }
+  .footer-brand { display: flex; align-items: center; gap: 11px; font-family: var(--serif); font-weight: 600; font-size: 18px; }
+  .footer-brand em { font-style: normal; color: var(--gold-soft); }
+  .footer-note { font-size: 12.5px; color: var(--rail-soft); line-height: 1.6; max-width: 46ch; }
+  .footer-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .footer-tags span { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--rail-soft); border: 1px solid var(--rail-line); border-radius: 999px; padding: 6px 11px; }
+
+  /* ================= responsive ================= */
+  @media (max-width: 920px) {
+    .shell { grid-template-columns: 1fr; }
+    .rail { padding: 32px 26px 28px; }
+    .report-panel { padding: 32px 26px; min-height: 0; border-top: 1px solid var(--line); }
+    .form-wrap { margin-top: 26px; }
+  }
   @media (max-width: 480px) {
-    .card { padding: 32px 22px; }
-    .card h1 { font-size: 25px; }
-    body { padding: 40px 14px; }
+    .total-block { flex-direction: column; gap: 18px; text-align: center; }
+    .total-meta { text-align: center; }
+    .signals-grid { grid-template-columns: 1fr; }
+    .res-head { flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1 !important; transform: none !important; }
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   }
 </style>
 </head>
 <body>
-  <div class="page">
-    <div class="frame">
-      <div class="card">
-        
-        <h1>Resume Checker</h1>
-        <p class="tagline">Upload a resume and get a scored, explainable report against a fixed 4-part rubric &mdash; with a reason behind every point.</p>
 
-        <form id="scoreForm" novalidate>
-          <div class="field">
-            <label for="resumeInput">Resume</label>
-            <label class="dropzone" id="dropzone" for="resumeInput">
-              <input type="file" id="resumeInput" accept="application/pdf,.pdf">
-              <div class="dropzone-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="16 16 12 12 8 16"></polyline>
-                  <line x1="12" y1="12" x2="12" y2="21"></line>
-                  <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path>
-                </svg>
-              </div>
-              <p id="dropzoneText">Drag and drop your PDF here<br>or <span class="browse-link">select a file</span> from your computer</p>
-              <p class="hint">File type: PDF only</p>
-            </label>
-          </div>
+  <!-- ============ HEADER ============ -->
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="ResumeAudit home">
+        <span class="brand-word">Resume<em>Audit</em></span>
+      </a>
+      <nav class="nav">
+        <a class="nav-link" href="#grades">What we grade</a>
+        <a class="nav-link" href="#tool">The rubric</a>
+        <a class="nav-cta" href="#tool">Score a resume</a>
+      </nav>
+    </div>
+  </header>
 
-          <div class="field">
-            <label for="jdInput">Job description <span class="optional">(optional &mdash; enables JD-match scoring)</span></label>
-            <textarea id="jdInput" rows="4" placeholder="Paste the job description here to score relevant content against it..."></textarea>
-          </div>
+  <span id="top"></span>
 
-          <button type="submit" id="submitBtn">Score this resume</button>
-          <p class="error" id="errorMsg" hidden></p>
-        </form>
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap">
+      <span class="hero-eyebrow reveal"><span class="dot"></span>CRPC Assessment · No LLM</span>
+      <h1 class="reveal">Score a resume the way the <em>rubric</em> does.</h1>
+      <p class="reveal">A transparent, rule-based audit across four parameters — twenty points in total, with the exact reasoning behind every mark. Built for B.Tech and MBA candidates alike.</p>
+      <div class="trust reveal">
+        <span>20-point score</span>
+        <span>B.Tech &amp; MBA tracks</span>
+        <span>ATS-aware</span>
+        <span>Fully explainable</span>
       </div>
     </div>
+  </section>
 
-    <div class="frame" id="resultsFrame" hidden>
-      <div class="card results-card" id="resultsSection"></div>
+  <!-- ============ TOOL ============ -->
+  <section class="tool-section" id="tool">
+    <div class="wrap">
+      <div class="shell reveal">
+
+        <!-- LEFT: input console -->
+        <div class="rail">
+          <div class="rail-head">
+            <p class="rail-step">Run the audit</p>
+            <h2 class="rail-title">Upload &amp; score</h2>
+            <p class="rail-sub">Pick a track, drop in a PDF or Word file, and get a graded report in seconds.</p>
+          </div>
+
+          <div class="form-wrap">
+            <form id="scoreForm" novalidate>
+              <div class="field">
+                <label class="field-label">Candidate track</label>
+                <div class="track-toggle" role="radiogroup" aria-label="Candidate track">
+                  <label class="track-opt">
+                    <input type="radio" name="track" value="btech" checked>
+                    <span class="track-name">B.Tech</span>
+                    <span class="track-desc">Engineering &amp; software</span>
+                  </label>
+                  <label class="track-opt">
+                    <input type="radio" name="track" value="mba">
+                    <span class="track-name">MBA</span>
+                    <span class="track-desc">Business &amp; management</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" id="resumeLabel">Resume</label>
+                <label class="dropzone" id="dropzone" for="resumeInput" aria-labelledby="resumeLabel">
+                  <input type="file" id="resumeInput" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                  <span class="dz-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <path d="M12 18v-6"></path><path d="m9 15 3-3 3 3"></path>
+                    </svg>
+                  </span>
+                  <p id="dzText">Drop a PDF or Word file here, or <span class="browse">choose a file</span></p>
+                  <p class="dz-hint">PDF or Word (.docx)</p>
+                </label>
+              </div>
+
+              <div class="field">
+                <label class="field-label" id="jdLabel">Job description <span class="optional">— optional, sharpens content scoring</span></label>
+                <textarea id="jdInput" rows="3" aria-labelledby="jdLabel" placeholder="Paste a job description to score how well the resume is tailored to the role…"></textarea>
+              </div>
+
+              <button type="submit" class="submit" id="submitBtn">
+                <span id="btnLabel">Score this resume</span>
+                <span id="btnIcon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+              </button>
+              <button type="button" class="sample-link" id="sampleBtn">See a <u>sample report</u></button>
+              <p class="error" id="errorMsg" hidden></p>
+            </form>
+          </div>
+        </div>
+
+        <!-- RIGHT: report -->
+        <div class="report-panel">
+          <div class="results-pane" id="resultsPane">
+            <div class="empty">
+              <div class="empty-gauge">/ 20</div>
+              <h3>No resume scored yet</h3>
+              <p>Choose a track and upload a PDF or Word file on the left to generate a graded report against the rubric.</p>
+              <div class="empty-rubric">
+                <span>Formatting</span><span>Grammar</span><span>Content</span><span>Structure</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </div>
-  </div>
+  </section>
+
+  <!-- ============ WHAT WE GRADE ============ -->
+  <section class="params-section" id="grades">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="section-eyebrow">The four parameters</p>
+        <h2>Every mark, <em>earned and explained</em>.</h2>
+        <p>Each resume is graded 1–5 on four independent parameters and summed to a score out of twenty. No black box — every parameter reports the exact signals behind its mark.</p>
+      </div>
+      <div class="param-cards">
+        <div class="pcard reveal">
+          <div class="pcard-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+          </div>
+          <p class="pcard-k">Parameter 01</p>
+          <h3>Formatting Style</h3>
+          <p>Font consistency, alignment, spacing and ATS-friendliness — measured from the PDF's real geometry, not flattened text.</p>
+        </div>
+        <div class="pcard reveal">
+          <div class="pcard-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"></path><path d="M9 20h6"></path><path d="M12 4v16"></path><polyline points="16 13 18 15 22 11"></polyline></svg>
+          </div>
+          <p class="pcard-k">Parameter 02</p>
+          <h3>Syntactical Structure</h3>
+          <p>Grammar, punctuation and spelling via a rule engine — with technical and business vocabulary whitelisted so domain terms aren't punished.</p>
+        </div>
+        <div class="pcard reveal">
+          <div class="pcard-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>
+          </div>
+          <p class="pcard-k">Parameter 03</p>
+          <h3>Relevant Content</h3>
+          <p>Technical or business skills, high-value sections, and optional job-description alignment — tuned to the B.Tech or MBA track you pick.</p>
+        </div>
+        <div class="pcard reveal">
+          <div class="pcard-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+          </div>
+          <p class="pcard-k">Parameter 04</p>
+          <h3>Structure</h3>
+          <p>Section completeness, clear heading usage and logical order — detected from the resume's own layout and section backbone.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <div class="footer-brand"><span class="brand-mark">R</span>Resume<em>Audit</em></div>
+        <p class="footer-note">A transparent, rubric-based resume auditor for B.Tech and MBA candidates. Runs locally — your resume never leaves the machine.</p>
+      </div>
+      <div class="footer-tags">
+        <span>Rubric-based</span><span>No LLM</span><span>Runs locally</span><span>CRPC</span>
+      </div>
+    </div>
+  </footer>
 
 <script>
   const form = document.getElementById('scoreForm');
   const dropzone = document.getElementById('dropzone');
   const resumeInput = document.getElementById('resumeInput');
-  const dropzoneText = document.getElementById('dropzoneText');
+  const dzText = document.getElementById('dzText');
   const jdInput = document.getElementById('jdInput');
   const submitBtn = document.getElementById('submitBtn');
+  const btnLabel = document.getElementById('btnLabel');
+  const btnIcon = document.getElementById('btnIcon');
   const errorMsg = document.getElementById('errorMsg');
-  const resultsFrame = document.getElementById('resultsFrame');
-  const resultsSection = document.getElementById('resultsSection');
+  const resultsPane = document.getElementById('resultsPane');
+  const sampleBtn = document.getElementById('sampleBtn');
 
-  const API_URL = '/api/score'; // same-origin: Flask serves this page AND the API
+  // ── BACKEND CONTRACT: POST /api/score, FormData{resume, track, jd_text?} ──
+  const API_URL = '/api/score';
+  const TRACK_LABELS = { btech: 'B.Tech', mba: 'MBA' };
 
-  resumeInput.addEventListener('change', () => {
-    if (resumeInput.files[0]) setChosenFile(resumeInput.files[0]);
-  });
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stacked = () => window.matchMedia('(max-width: 920px)').matches;
+  const BAND_COLORS = {
+    excellent: getVar('--ex'), good: getVar('--gd'),
+    satisfactory: getVar('--sa'), 'need-improvement': getVar('--ni'), default: getVar('--emerald')
+  };
+  function getVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 
-  ['dragover', 'dragleave', 'drop'].forEach(evt => {
-    dropzone.addEventListener(evt, e => e.preventDefault());
-  });
+  const ARROW_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
+  const CHEV_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+  const BOLT_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13 2 3 14h7l-1 8 10-12h-7z"></path></svg>';
+  const CHECK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  const CROSS_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+
+  /* ---------- page chrome: sticky header + reveal-on-scroll ---------- */
+  const header = document.getElementById('siteHeader');
+  const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
+  onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    const revObs = new IntersectionObserver((entries, obs) => {
+      entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); } });
+    }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.reveal').forEach((el, i) => { el.style.animationDelay = (i % 4 * 70) + 'ms'; revObs.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+  }
+
+  /* ---------- file picking ---------- */
+  resumeInput.addEventListener('change', () => { if (resumeInput.files[0]) setChosenFile(resumeInput.files[0]); });
+  ['dragover', 'dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, e => e.preventDefault()));
   dropzone.addEventListener('dragover', () => dropzone.classList.add('dragging'));
   dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragging'));
   dropzone.addEventListener('drop', e => {
     dropzone.classList.remove('dragging');
     const file = e.dataTransfer.files[0];
-    if (file) {
-      resumeInput.files = e.dataTransfer.files;
-      setChosenFile(file);
-    }
+    if (file) { resumeInput.files = e.dataTransfer.files; setChosenFile(file); }
   });
-
   function setChosenFile(file) {
-    dropzoneText.innerHTML = '<strong>' + escapeHtml(file.name) + '</strong> selected';
+    dzText.innerHTML = '<strong>' + escapeHtml(file.name) + '</strong> — ready to score';
     dropzone.classList.add('has-file');
   }
 
+  /* ---------- submit ---------- */
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     hideError();
-
     const file = resumeInput.files[0];
-    if (!file) { showError('Choose a PDF file first.'); return; }
-    if (!file.name.toLowerCase().endsWith('.pdf')) { showError('That file isn\'t a PDF.'); return; }
+    if (!file) { showError('Choose a PDF or Word file first.'); return; }
+    if (!/\.(pdf|docx)$/i.test(file.name)) { showError("Unsupported file — upload a PDF or Word (.docx) resume."); return; }
+
+    const track = (document.querySelector('input[name="track"]:checked') || {}).value || 'btech';
 
     const formData = new FormData();
     formData.append('resume', file);
+    formData.append('track', track);
     if (jdInput.value.trim()) formData.append('jd_text', jdInput.value.trim());
 
     setLoading(true);
     try {
       const res = await fetch(API_URL, { method: 'POST', body: formData });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Scoring failed.');
+      if (!res.ok) throw new Error(data.error || 'Scoring failed. Try again.');
       renderResults(data);
     } catch (err) {
       const msg = /Failed to fetch|NetworkError/i.test(err.message)
-        ? "Couldn't reach the server. Make sure app.py is running on port 5000."
+        ? "Couldn't reach the server — make sure the app is running."
         : err.message;
       showError(msg);
     } finally {
@@ -345,90 +679,228 @@
     }
   });
 
-  function setLoading(isLoading) {
-    submitBtn.disabled = isLoading;
-    submitBtn.textContent = isLoading ? 'Scoring…' : 'Score this resume';
+  function setLoading(on) {
+    submitBtn.disabled = on;
+    btnLabel.textContent = on ? 'Scoring…' : 'Score this resume';
+    btnIcon.innerHTML = on ? '<span class="spinner"></span>' : ARROW_SVG;
   }
 
-  function showError(msg) { errorMsg.textContent = msg; errorMsg.hidden = false; }
+  function showError(msg) {
+    errorMsg.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg><span>' + escapeHtml(msg) + '</span>';
+    errorMsg.hidden = false;
+  }
   function hideError() { errorMsg.hidden = true; }
 
+  /* ---------- render ---------- */
   function renderResults(data) {
-    resultsFrame.hidden = false;
-    resultsSection.innerHTML = buildResultsHTML(data);
-    animateTotal(data.total, data.max);
-    resultsFrame.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    resultsPane.innerHTML = '<div class="report">' + buildResultsHTML(data) + '</div>';
+    wireSignals();
+    runAnimations(data);
+    if (stacked()) resultsPane.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  const SIGNAL_KEYS = {
+    'Formatting Style':      [['font_families','Font families'],['font_sizes','Font sizes'],['columns','Columns'],['alignment_coverage','Aligned'],['ats_score','ATS score'],['composite','Composite']],
+    'Syntactical Structure': [['grammar','Grammar issues'],['spelling','Spelling issues'],['words','Words'],['per_100','Per 100 words']],
+    'Relevant Content':      [['skills','Skills'],['depth_words','Depth (words)'],['cosine','JD cosine'],['jd_skill_overlap','JD overlap'],['standalone','Standalone'],['track','Track']],
+    'Structure':             [['named_sections','Named sections'],['completeness','Completeness'],['headings','Headings'],['order','Order'],['composite','Composite']],
+  };
+
+  function fmtVal(v) {
+    if (Array.isArray(v)) return v.length ? v.join(', ') : '—';
+    if (v === null || v === undefined || v === '') return '—';
+    if (typeof v === 'boolean') return v ? 'yes' : 'no';
+    return String(v);
+  }
+
+  function buildSignals(s) {
+    const keys = SIGNAL_KEYS[s.parameter] || [];
+    const d = s.details || {};
+    const rows = keys.filter(([k]) => d[k] !== undefined && d[k] !== null)
+      .map(([k, label]) => `<div class="sig"><span class="sig-k">${escapeHtml(label)}</span><span class="sig-v">${escapeHtml(fmtVal(d[k]))}</span></div>`)
+      .join('');
+    if (!rows) return '';
+    return `
+      <button type="button" class="signals-toggle">Signals ${CHEV_SVG}</button>
+      <div class="signals"><div class="signals-grid">${rows}</div></div>`;
   }
 
   function buildResultsHTML(data) {
-    const confClass = (data.parse_confidence || '').toLowerCase();
-    const confBlock = data.parse_confidence && data.parse_confidence !== 'HIGH' ? `
-      <div class="confidence-banner ${confClass}">
-        <strong>${escapeHtml(data.parse_confidence)} parse confidence</strong>
-        Scores reflect only the text this tool could read from the PDF — review manually before relying on them.
+    const overallCls = bandClass(data.overall_band);
+    const conf = (data.parse_confidence || 'HIGH');
+    const confCls = conf.toLowerCase();
+    const trackLabel = TRACK_LABELS[data.track] || data.track;
+
+    const confBlock = conf !== 'HIGH' ? `
+      <div class="conf ${confCls}">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        <span><strong>${escapeHtml(conf)} parse confidence</strong>These scores reflect only the text we could read from the PDF. Review the resume manually before relying on them.</span>
       </div>` : '';
 
-    const overallCls = bandClass(data.overall_band);
-
-    const rows = data.subscores.map(s => {
+    const rows = (data.subscores || []).map((s, idx) => {
       const cls = bandClass(s.band);
-      const pct = (s.score / 5) * 100;
+      const segs = Array.from({length: 5}, (_, i) =>
+        `<span class="seg ${i < s.score ? 'on fill-' + cls : ''}"></span>`).join('');
       return `
-      <div class="param-row">
+      <div class="param" style="animation-delay:${80 + idx * 90}ms">
         <div class="param-head">
           <span class="param-name">${escapeHtml(s.parameter)}</span>
-          <span class="band-pill band-${cls}">${escapeHtml(s.band)}</span>
+          <span class="param-right">
+            <span class="param-score"><b>${escapeHtml(String(s.score))}</b>/5</span>
+            <span class="band-pill band-${cls}">${escapeHtml(s.band)}</span>
+          </span>
         </div>
-        <div class="progress-track"><div class="progress-fill fill-${cls}" style="width:${pct}%"></div></div>
-        <p class="param-reason">${escapeHtml(s.reason)}</p>
+        <div class="meter">${segs}</div>
+        <p class="param-reason">${escapeHtml(s.reason || '')}</p>
+        ${buildTips(s)}
+        ${buildSignals(s)}
       </div>`;
     }).join('');
 
-    const skillsBlock = data.skills_detected && data.skills_detected.length ? `
-      <div class="skills-block">
-        <span class="skills-label">Skills detected</span>
-        <div class="skills-list">
-          ${data.skills_detected.map(s => `<span class="skill-chip">${escapeHtml(s)}</span>`).join('')}
-        </div>
+    const skills = (data.skills_detected && data.skills_detected.length) ? `
+      <div class="skills">
+        <div class="skills-label">Skills detected <span class="skills-count">${data.skills_detected.length}</span></div>
+        <div class="skills-list">${data.skills_detected.map((s, i) => `<span class="chip" style="animation-delay:${i * 35}ms">${escapeHtml(s)}</span>`).join('')}</div>
       </div>` : '';
 
+    const trackChip = trackLabel ? `<span class="sep">·</span><b>${escapeHtml(trackLabel)}</b>` : '';
+
     return `
+      <div class="res-head">
+        <span class="res-kicker">Assessment <span class="sep">·</span> <b>CRPC rubric</b>${trackChip}</span>
+        ${data.percent != null ? `<span class="res-pct">${escapeHtml(String(data.percent))}%</span>` : ''}
+      </div>
       <div class="total-block">
-        <div class="total-ring" id="totalRing" style="--pct:0">
-          <div class="total-ring-inner">
-            <div class="total-number" id="totalNumber">0</div>
-            <div class="total-max">/ ${escapeHtml(String(data.max))}</div>
+        <div class="gauge" id="gauge" style="--pct:0; --ring:${BAND_COLORS[overallCls] || BAND_COLORS.default}">
+          <div class="gauge-inner">
+            <div class="gauge-num" id="gaugeNum">0</div>
+            <div class="gauge-max">/ ${escapeHtml(String(data.max))}</div>
           </div>
         </div>
-        <span class="overall-band-pill band-${overallCls}">${escapeHtml(data.overall_band)}</span>
+        <div class="total-meta">
+          <p class="verdict-label">Overall assessment</p>
+          <span class="overall-pill band-${overallCls}"><span class="dot"></span>${escapeHtml(data.overall_band)}</span>
+          <p class="verdict-note">Sum of four parameters, each graded 1–5 against the rubric.</p>
+        </div>
       </div>
       ${confBlock}
-      <div class="param-list">${rows}</div>
-      ${skillsBlock}
+      ${buildPriorities(data)}
+      <div class="breakdown">
+        <div class="section-label">Parameter breakdown</div>
+        ${rows}
+      </div>
+      ${skills}
     `;
   }
 
-  function bandClass(band) { return String(band).toLowerCase().replace(/\s+/g, '-'); }
-
-  function animateTotal(total, max) {
-    const numEl = document.getElementById('totalNumber');
-    const ring = document.getElementById('totalRing');
-    if (!numEl || !ring) return;
-    let current = 0;
-    const step = Math.max(1, Math.round(total / 20));
-    const timer = setInterval(() => {
-      current += step;
-      if (current >= total) { current = total; clearInterval(timer); }
-      numEl.textContent = current;
-      ring.style.setProperty('--pct', (current / max) * 100);
-    }, 30);
+  const OK_TIP = /no changes needed|writing is clean|complete and well-organized|strong and well-aligned|is solid|would round it out/i;
+  function buildTips(s) {
+    const tips = s.tips || [];
+    if (!tips.length) return '';
+    const items = tips.map(t =>
+      `<li class="tip${OK_TIP.test(t) ? ' ok' : ''}">${escapeHtml(t)}</li>`).join('');
+    return `<ul class="tips">${items}</ul>`;
   }
 
-  function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
+  function buildPriorities(data) {
+    const pri = data.priorities || [];
+    const c = data.contact || {};
+    const hasContact = c && Object.keys(c).length > 0;
+    if (!pri.length && !hasContact) return '';
+    const list = pri.length
+      ? `<ol>${pri.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ol>`
+      : `<p class="param-reason">No critical fixes — this resume is in good shape.</p>`;
+    const crow = hasContact ? `<div class="contact-row">${
+      [['email','Email'],['phone','Phone'],['linkedin','LinkedIn'],['github','GitHub']]
+        .map(([k,lbl]) => {
+          const on = !!c[k];
+          return `<span class="cpill ${on?'yes':'no'}">${on?CHECK_SVG:CROSS_SVG}<b>${lbl}</b></span>`;
+        }).join('')}</div>` : '';
+    return `<div class="priorities">
+      <div class="priorities-label">${BOLT_SVG} Priority fixes</div>
+      ${list}${crow}
+    </div>`;
   }
+
+  /* smooth expand/collapse for the per-parameter "Signals" panels */
+  function wireSignals() {
+    resultsPane.querySelectorAll('.signals-toggle').forEach(btn => {
+      const panel = btn.nextElementSibling;
+      btn.addEventListener('click', () => {
+        const open = btn.classList.toggle('open');
+        panel.style.maxHeight = open ? panel.scrollHeight + 'px' : '0px';
+      });
+    });
+  }
+
+  function runAnimations(data) {
+    const params = resultsPane.querySelectorAll('.param');
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      params.forEach(p => p.classList.add('in'));
+    } else {
+      const io = new IntersectionObserver((entries, obs) => {
+        entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); } });
+      }, { threshold: 0.2 });
+      params.forEach(p => io.observe(p));
+    }
+
+    if (!reduceMotion) {
+      let i = 0;
+      resultsPane.querySelectorAll('.seg.on').forEach(seg => { seg.style.animationDelay = (160 + (i++) * 50) + 'ms'; });
+    }
+
+    const gauge = document.getElementById('gauge');
+    const num = document.getElementById('gaugeNum');
+    if (!gauge || !num) return;
+    const pct = (data.total / data.max) * 100;
+    if (reduceMotion) { gauge.style.setProperty('--pct', pct); num.textContent = data.total; return; }
+
+    const start = performance.now(), dur = 1100;
+    function frame(t) {
+      const p = Math.min((t - start) / dur, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      gauge.style.setProperty('--pct', pct * eased);
+      num.textContent = Math.round(data.total * eased);
+      if (p < 1) requestAnimationFrame(frame);
+      else num.textContent = data.total;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function bandClass(band) { return String(band || '').toLowerCase().replace(/\s+/g, '-'); }
+  function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str == null ? '' : str; return d.innerHTML; }
+
+  /* ---------- sample-report preview (frontend only; ?demo=1 or the link) ---------- */
+  const SAMPLE = {
+    track: "btech", total: 18, max: 20, percent: 90, overall_band: "Excellent", parse_confidence: "HIGH",
+    subscores: [
+      { parameter: "Formatting Style", score: 4, band: "Good",
+        reason: "1 font family, 2 sizes; 92% of lines aligned; single-column and ATS-clean.",
+        details: { font_families: 1, font_sizes: 2, columns: 1, alignment_coverage: 0.92, ats_score: 1.0, composite: 0.86 },
+        tips: ["Formatting is solid; tighten alignment to a single grid for top marks."] },
+      { parameter: "Syntactical Structure", score: 5, band: "Excellent",
+        reason: "0 issues in 284 words — grammar, punctuation and spelling all clean.",
+        details: { grammar: 0, spelling: 0, words: 284, per_100: 0.0 },
+        tips: ["Writing is clean — no grammar or spelling issues found."] },
+      { parameter: "Relevant Content", score: 4, band: "Good",
+        reason: "16 technical skills; projects & internships present; 3/11 bullets quantified.",
+        details: { skills: 16, depth_words: 120, standalone: 0.72, track: "btech" },
+        tips: ["Quantify your achievements — only 3/11 bullets use numbers. Add metrics like %, ₹/$, counts, or time saved.",
+               "Start bullets with strong action verbs (Led, Built, Increased, Reduced)."] },
+      { parameter: "Structure", score: 5, band: "Excellent",
+        reason: "6 sections with clear headings; full backbone present; logical order.",
+        details: { named_sections: 6, completeness: 1.0, headings: 0.95, order: 1.0, composite: 0.98 },
+        tips: ["Structure is complete and well-organized."] }
+    ],
+    priorities: [
+      "Quantify your achievements — only 3/11 bullets use numbers. Add metrics like %, ₹/$, counts, or time saved.",
+      "Start bullets with strong action verbs (Led, Built, Increased, Reduced)."
+    ],
+    contact: { email: true, phone: true, linkedin: true, github: false },
+    skills_detected: ["python","java","javascript","react","node.js","mongodb","sql","html","css","data structures","algorithms","machine learning","git","problem solving"]
+  };
+  sampleBtn.addEventListener('click', () => renderResults(SAMPLE));
+  if (new URLSearchParams(location.search).get('demo')) renderResults(SAMPLE);
 </script>
 </body>
 </html>

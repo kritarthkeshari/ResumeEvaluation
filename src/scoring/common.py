@@ -10,6 +10,7 @@ class SubScore:
     band: str               # BANDS[score]
     reason: str             # human-readable, in the rubric's language
     details: dict = field(default_factory=dict)
+    tips: list = field(default_factory=list)   # actionable "how to improve" suggestions
 
 def band_from_cuts(value, cuts, higher_better=True):
     """cuts: [(threshold, score), ...] ordered best -> worst. Returns the band score."""

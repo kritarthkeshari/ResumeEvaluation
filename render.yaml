@@ -1,0 +1,22 @@
+# Render blueprint — deploy with "New + > Blueprint" pointed at this repo,
+# or configure a Web Service manually with the build/start commands below.
+services:
+  - type: web
+    name: resumeaudit
+    runtime: python
+    plan: free
+    region: oregon            # change to the region closest to your users
+    buildCommand: pip install -r requirements.txt
+    # --preload loads the model once in the master and shares it across workers;
+    # a burst of requests queues (backlog) instead of being dropped.
+    startCommand: gunicorn app:app --preload --bind 0.0.0.0:$PORT --timeout 120 --graceful-timeout 30 --backlog 2048
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: FLASK_DEBUG
+        value: "0"
+      # worker count — gunicorn reads WEB_CONCURRENCY. Start at 2; if the free
+      # tier runs out of memory, lower to 1 (Render shows OOM in the logs).
+      - key: WEB_CONCURRENCY
+        value: "2"
