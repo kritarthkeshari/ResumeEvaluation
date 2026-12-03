@@ -128,25 +128,150 @@ def _verb_coverage(bullets):
     return hits / len(bullets)
 
 
-def _jd_alignment(sections, jd_text, have, track):
-    """(blend[0..1], overlap|None, cosine, matched, missing) from a JD."""
-    jd_skills = skills_in_text(jd_text, track)
-    matched = sorted(jd_skills & have)
-    missing = sorted(jd_skills - have)
-    overlap = (len(matched) / len(jd_skills)) if jd_skills else None
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS as _EN_STOP
 
+# Posting boilerplate stripped before extraction. Crucially removes recruiting verbs
+# ("hiring"/"recruiting") that otherwise get mapped to the HR skill 'talent acquisition'
+# and pollute a non-HR JD's requirements.
+_JD_BOILERPLATE = re.compile(
+    r"\bwe\s+are\s+hiring\b|\bwe'?re\s+hiring\b|\bnow\s+hiring\b|\bhiring\s+(?:for|an?)\b|"
+    r"\bwe\s+are\s+looking\s+for\b|\bwe'?re\s+looking\s+for\b|\blooking\s+(?:for|to\s+hire)\b|"
+    r"\bwe\s+are\s+seeking\b|\bseeking\b|\bjoin\s+our\s+team\b|\bjoin\s+us\b|"
+    r"\broles?\s+and\s+responsibilities\b|\bkey\s+responsibilities\b|"
+    r"\bresponsibilities\s+include\b|\bjob\s+description\b|"
+    r"\babout\s+the\s+(?:role|company|team)\b|\b(?:the\s+)?ideal\s+candidate\b|"
+    r"\bequal\s+opportunity\b|\bapply\s+now\b|\bhiring\b|\brecruiting\b",
+    re.I)
+
+# Hard stop: removed BEFORE building n-grams (kills prose gerunds and pure filler so
+# phrases like "writing clean code" don't become keyphrases).
+_JD_STOP = _EN_STOP | {
+    "experience", "experiences", "work", "team", "teams", "ability", "able", "strong",
+    "good", "excellent", "knowledge", "skill", "skills", "year", "years", "role",
+    "roles", "responsibility", "responsibilities", "candidate", "candidates", "etc",
+    "related", "various", "well", "plus", "must", "required", "require", "requirements",
+    "preferred", "proficiency", "proficient", "familiarity", "familiar", "understanding",
+    "hands", "new", "help", "field", "daily", "day", "business", "company", "job",
+    "position", "opportunity", "environment", "world", "great", "high", "key", "part",
+    "time", "full", "min", "max", "months", "month", "written", "verbal", "degree",
+    "bachelor", "master", "relevant", "ideal", "join", "looking", "hiring", "seeking",
+    # prose gerunds/verbs
+    "writing", "building", "working", "developing", "creating", "managing", "ensuring",
+    "providing", "supporting", "maintaining", "collaborating", "identifying", "driving",
+    "delivering", "leveraging", "utilizing", "performing", "handling", "assisting",
+    "preparing", "including", "using", "used",
+}
+
+# Generic nouns that are fine inside a phrase ("web applications") but too vague as a
+# standalone requirement — dropped only when they'd appear as a lone unigram.
+_GENERIC_UNI = {
+    "code", "data", "applications", "application", "solutions", "solution", "projects",
+    "project", "tools", "tool", "systems", "system", "technologies", "technology",
+    "platform", "platforms", "processes", "process", "product", "products", "developer",
+    "developers", "engineer", "engineers", "clean", "responsive", "stuff", "things",
+}
+
+_KW_TOKEN = re.compile(r"[a-zA-Z][a-zA-Z0-9+#./\-]*[a-zA-Z0-9+#]|[a-zA-Z]")
+
+
+def _jd_keyphrases(jd_text, max_terms=18):
+    """Salient JD requirement terms (unigrams + bigrams), extracted clause-by-clause so
+    bigrams never span commas/newlines. Bigrams (more specific) rank first; lone generic
+    words and words already inside a kept bigram are dropped. Captures requirements even
+    when they aren't in our skill taxonomy (e.g. 'stakeholder management')."""
+    from collections import Counter
+    clauses = re.split(r"[\n,;:••|()\[\]]+|\.\s", jd_text)
+    uni, bi = Counter(), Counter()
+    for cl in clauses:
+        toks = [t.lower() for t in _KW_TOKEN.findall(cl)]
+        toks = [t for t in toks if t not in _JD_STOP and len(t) >= 3]
+        for t in toks:
+            uni[t] += 1
+        for a, b in zip(toks, toks[1:]):
+            bi[f"{a} {b}"] += 1
+    terms, in_bigram = [], set()
+    for ph, _ in bi.most_common():
+        if len(terms) >= max_terms:
+            break
+        terms.append(ph)
+        in_bigram.update(ph.split())
+    for w, _ in uni.most_common():
+        if len(terms) >= max_terms:
+            break
+        if w in in_bigram or w in _GENERIC_UNI:
+            continue
+        terms.append(w)
+    return terms
+
+
+def _term_in_resume(term, resume_low):
+    """Is a JD keyphrase present in the resume? Word-boundary for a single word,
+    substring for multiword / hyphenated phrases."""
+    if " " in term or "-" in term:
+        return term in resume_low
+    return re.search(rf"\b{re.escape(term)}\b", resume_low) is not None
+
+
+def _cosine(resume_text, jd_text):
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.metrics.pairwise import cosine_similarity
-    resume_text = "\n".join(l.text for lines in sections.values() for l in lines)
     try:
         m = TfidfVectorizer(stop_words="english").fit_transform([resume_text, jd_text])
-        cosine = float(cosine_similarity(m[0], m[1])[0][0])
+        return float(cosine_similarity(m[0], m[1])[0][0])
     except ValueError:
-        cosine = 0.0
+        return 0.0
 
-    stretched = min(cosine / 0.4, 1.0)                 # TF-IDF cosine compresses low; stretch it
-    blend = stretched if overlap is None else 0.7 * overlap + 0.3 * stretched
-    return blend, overlap, cosine, matched, missing
+
+def _jd_alignment(sections, jd_text):
+    """Robust JD match from three signals, combined into blend[0..1]:
+       1. skill overlap  — canonical (alias-aware) skills the JD requires that the
+          resume has. Precise; the strongest signal.
+       2. keyphrase cov. — salient JD terms (incl. ones outside our taxonomy) present
+          in the resume. Broad recall.
+       3. TF-IDF cosine  — holistic text similarity.
+    Returns a dict with the blend, each sub-signal, and matched/missing requirements."""
+    resume_text = "\n".join(l.text for lines in sections.values() for l in lines)
+    resume_low = resume_text.lower()
+    resume_skills = find_skills(sections)              # union (alias-aware), not track-limited
+    jd_clean = _JD_BOILERPLATE.sub(" ", jd_text)       # drop posting boilerplate first
+
+    # 1) canonical skills required by the JD (union, so nothing is missed by track)
+    jd_skills = skills_in_text(jd_clean)
+    skill_matched = sorted(jd_skills & resume_skills)
+    skill_missing = sorted(jd_skills - resume_skills)
+    skill_overlap = (len(skill_matched) / len(jd_skills)) if jd_skills else None
+
+    # 2) keyphrase coverage (skip terms already covered as canonical skills)
+    jd_skill_lower = {s.lower() for s in jd_skills}
+    kw_matched, kw_missing = [], []
+    for t in _jd_keyphrases(jd_clean):
+        if t.lower() in jd_skill_lower:
+            continue
+        (kw_matched if _term_in_resume(t, resume_low) else kw_missing).append(t)
+    total_kw = len(kw_matched) + len(kw_missing)
+    keyword_cov = (len(kw_matched) / total_kw) if total_kw else None
+
+    # 3) holistic similarity
+    cosine = _cosine(resume_text, jd_text)
+    cos_stretched = min(cosine / 0.4, 1.0)             # TF-IDF cosine runs low on short pairs
+
+    # weighted blend; reweight automatically when a signal is unavailable
+    parts = [(cos_stretched, 0.20)]
+    if skill_overlap is not None:
+        parts.append((skill_overlap, 0.45))
+    if keyword_cov is not None:
+        parts.append((keyword_cov, 0.35))
+    wsum = sum(w for _, w in parts)
+    blend = sum(v * w for v, w in parts) / wsum if wsum else cos_stretched
+
+    return {
+        "blend": blend,
+        "skill_overlap": skill_overlap,
+        "keyword_cov": keyword_cov,
+        "cosine": cosine,
+        "matched": skill_matched + kw_matched,         # skills first (most important)
+        "missing": skill_missing + kw_missing,
+    }
 
 
 def score(sections, jd_text=None, track="btech"):
@@ -202,16 +327,22 @@ def score(sections, jd_text=None, track="btech"):
                "standalone": round(standalone, 2)}
 
     if jd_text:
-        blend, overlap, cosine, matched, missing = _jd_alignment(sections, jd_text, have, track)
+        jd = _jd_alignment(sections, jd_text)
+        blend, overlap, cosine = jd["blend"], jd["skill_overlap"], jd["cosine"]
+        matched, missing = jd["matched"], jd["missing"]
         composite = 0.55 * standalone + 0.45 * blend
         details.update({"jd_used": True, "cosine": round(cosine, 3),
+                        "jd_match": round(blend, 2),
                         "jd_matched": matched, "jd_missing": missing[:10],
-                        "jd_skill_overlap": None if overlap is None else round(overlap, 2)})
-        if overlap is None:
-            align = f"; JD given but no known {track} skills found in it (cosine {cosine:.2f})"
+                        "jd_skill_overlap": None if overlap is None else round(overlap, 2),
+                        "jd_keyword_coverage": None if jd["keyword_cov"] is None
+                                               else round(jd["keyword_cov"], 2)})
+        n_req = len(matched) + len(missing)
+        if n_req:
+            align = (f"; JD match {blend*100:.0f}% — {len(matched)}/{n_req} "
+                     f"requirements present (cosine {cosine:.2f})")
         else:
-            align = (f"; JD alignment: {len(matched)}/{len(matched)+len(missing)} "
-                     f"JD skills matched (cosine {cosine:.2f})")
+            align = f"; JD given but no clear requirements extracted (cosine {cosine:.2f})"
     else:
         composite = standalone
         details["jd_used"] = False
