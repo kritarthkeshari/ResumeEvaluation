@@ -67,7 +67,7 @@ def score_resume():
         sections, body_size = segment_lines(lines)
         # the ATS image check only applies to real PDFs; a .docx has no page geometry
         pdf_path = tmp_path if is_pdf(tmp_path) else None
-        result = evaluate(sections, pdf_path=pdf_path, jd_text=jd_text, track=track)
+        result = evaluate(sections, pdf_path=pdf_path, jd_text=jd_text, track=track, lines=lines)
         skills = sorted(find_skills(sections, track))
 
         return jsonify({

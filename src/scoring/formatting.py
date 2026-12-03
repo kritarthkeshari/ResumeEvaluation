@@ -74,10 +74,53 @@ def _spacing(sections):
     return (1.0 if ratio <= 0.4 else 0.7 if ratio <= 0.8 else 0.45), round(ratio, 2)
 
 
+def _page_count(pdf_path):
+    """Number of pages in the PDF, or None when unavailable (e.g. a .docx upload,
+    which has no fixed page geometry)."""
+    if not pdf_path:
+        return None
+    try:
+        import fitz
+        doc = fitz.open(pdf_path)
+        n = doc.page_count
+        doc.close()
+        return n
+    except Exception:
+        return None
+
+
+def _fill_ratio(pdf_path):
+    """How far down the first page the content reaches (bottom of content / page
+    height). ~0.9+ = a well-filled page; a low value means empty space at the bottom
+    (a half/three-quarter-filled resume). None when unavailable (e.g. a .docx)."""
+    if not pdf_path:
+        return None
+    try:
+        import fitz
+        doc = fitz.open(pdf_path)
+        page = doc[0]
+        H = page.rect.height
+        bottoms = [b[3] for b in page.get_text("blocks") if b[4].strip()]
+        try:                                              # count images too (photos, logos)
+            for img in page.get_images(full=True):
+                for r in page.get_image_rects(img[0]):
+                    bottoms.append(r.y1)
+        except Exception:
+            pass
+        doc.close()
+        if not bottoms or H <= 0:
+            return None
+        return max(bottoms) / H
+    except Exception:
+        return None
+
+
 def _ats(pdf_path, n_cols):
     penalties, notes, n_images = 0.0, [], 0
-    if n_cols >= 2:
-        penalties += 0.45; notes.append("multi-column (ATS-risky)")
+    # 1- and 2-column layouts are both acceptable (modern ATS parse 2 columns fine);
+    # only 3+ columns are treated as ATS-risky.
+    if n_cols >= 3:
+        penalties += 0.45; notes.append("3+ columns (ATS-risky)")
     if pdf_path:
         try:
             import fitz
@@ -114,15 +157,32 @@ def score(sections, pdf_path=None):
 
     # a 5 means EXCELLENT, not merely tidy: near-perfect alignment to a clean grid,
     # single-column, and ATS-clean. Good-but-not-flawless layouts top out at 4.
-    if sc == 5 and not (align_s >= 0.88 and n_cols == 1 and ats_s >= 0.95):
+    if sc == 5 and not (align_s >= 0.88 and n_cols <= 2 and ats_s >= 0.95):
         sc = 4
+
+    # A resume should fit on ONE page. 2 pages costs a band; 3+ pages costs two.
+    # (PDF only — a .docx has no fixed page count, so it's left unpenalized.)
+    n_pages = _page_count(pdf_path)
+    if n_pages and n_pages > 1:
+        sc = max(1, sc - min(n_pages - 1, 2))
+
+    # The page should be FULL — content should reach ~90% down. A noticeably empty page
+    # (e.g. only 3/4 filled) looks thin, so it loses a band, or two if very sparse.
+    # (~0.88 bar = 90% minus a small measurement tolerance; PDF only.)
+    fill = _fill_ratio(pdf_path)
+    if fill is not None and fill < 0.88:
+        sc = max(1, sc - (2 if fill < 0.78 else 1))
 
     reason = (f"{nf} font family(ies), {ns} sizes; {align_s*100:.0f}% of lines aligned; "
               f"{'single' if n_cols == 1 else n_cols}-column"
-              + (f"; ATS: {ats_notes}" if ats_notes else "; ATS-clean"))
+              + (f"; ATS: {ats_notes}" if ats_notes else "; ATS-clean")
+              + (f"; {n_pages} pages (should be 1)" if n_pages and n_pages > 1 else "")
+              + (f"; page only {fill*100:.0f}% filled (aim 90%+)"
+                 if fill is not None and fill < 0.88 else ""))
     return SubScore("Formatting Style", sc, BANDS[sc], reason,
                     {"font_families": nf, "font_sizes": ns, "families": fams,
                      "alignment_coverage": round(align_s, 2), "left_clusters": n_clusters,
                      "spacing_score": round(space_s, 2), "spacing_dispersion": space_ratio,
-                     "columns": n_cols, "ats_score": round(ats_s, 2),
+                     "columns": n_cols, "ats_score": round(ats_s, 2), "pages": n_pages,
+                     "page_fill": round(fill, 2) if fill is not None else None,
                      "composite": round(composite, 2)})

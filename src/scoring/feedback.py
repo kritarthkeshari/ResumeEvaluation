@@ -20,6 +20,15 @@ def _label(track):
 # ----------------------------------------------------------------------
 def _tips_formatting(s, track):
     d, out = s.details, []
+    p = d.get("pages")
+    if p and p > 1:
+        out.append((f"Trim the resume to a single page (currently {p} pages) — "
+                    f"one page is the expectation for students/early-career.", 4))
+    pf = d.get("page_fill")
+    if pf is not None and pf < 0.88:
+        out.append((f"Fill the page — content reaches only ~{round(pf*100)}% down it. "
+                    f"Aim for 90%+: add projects/detail or adjust spacing and margins so "
+                    f"there's no large empty space at the bottom.", 3))
     if d.get("columns", 1) >= 2:
         out.append(("Use a single-column layout — multi-column resumes are often "
                     "scrambled by ATS parsers.", 4))
@@ -45,6 +54,17 @@ def _tips_syntactical(s, track):
         out.append(("Add more written content — there's too little text to assess "
                     "writing quality.", 3))
         return out
+    ld = d.get("long_dashes", 0)
+    if ld:
+        out.append((f"Remove long dashes (— / –) — found {ld}. Use a normal hyphen (-) "
+                    f"or rephrase; they're non-standard on a resume and read as "
+                    f"AI-generated.", 3))
+    gs = d.get("glued_spacing", 0)
+    if gs:
+        ex = d.get("glued_examples", [])
+        sample = f" (e.g. {', '.join(ex[:3])})" if ex else ""
+        out.append((f"Add a space around '&' — found {gs} instance(s) with no "
+                    f"space{sample}. Write 'Sales & Marketing', not 'Sales&Marketing'.", 3))
     total = d.get("grammar", 0) + d.get("spelling", 0)
     ex = d.get("examples", [])
     if total > 0:
@@ -92,6 +112,22 @@ def _tips_structure(s, track):
     missing = d.get("missing", [])
     if missing:
         out.append((f"Add these core sections: {', '.join(missing)}.", 4))
+    fl = d.get("filler_languages", [])
+    if fl:
+        verb = "are" if len(fl) > 1 else "is"
+        out.append((f"Remove the Languages section — {', '.join(fl)} {verb} assumed on "
+                    f"an Indian resume and add no value. Keep it only to showcase an "
+                    f"additional language (e.g. French, German, Spanish).", 3))
+    us = d.get("undated_sections", [])
+    if us:
+        out.append((f"Add timelines (month & year) to your "
+                    f"{', '.join(k.title() for k in us)} — entries without dates read "
+                    f"as incomplete.", 4))
+    bo = d.get("chrono_issues", [])
+    if bo:
+        out.append((f"List entries newest-first within "
+                    f"{', '.join(k.title() for k in bo)} — reverse-chronological order, "
+                    f"most recent at the top.", 3))
     if d.get("order", 1.0) < 1.0:
         out.append(("Reorder sections — contact/summary first, then experience & "
                     "skills, with extras (interests, languages) last.", 2))

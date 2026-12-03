@@ -14,14 +14,15 @@ DESCRIPTIONS = {
 
 path = sys.argv[1] if len(sys.argv) > 1 else "data/raw/sample.pdf"
 track = normalize_track(sys.argv[2] if len(sys.argv) > 2 else "btech")  # usage: run_score.py <pdf|docx> [btech|mba]
-sections, _ = segment(extract_resume(path))
+lines = extract_resume(path)
+sections, _ = segment(lines)
 
 jd_text = None
 if os.path.exists("data/jd.txt"):
     with open("data/jd.txt", encoding="utf-8") as f:
         jd_text = f.read().strip() or None
 
-r = evaluate(sections, pdf_path=(path if is_pdf(path) else None), jd_text=jd_text, track=track)
+r = evaluate(sections, pdf_path=(path if is_pdf(path) else None), jd_text=jd_text, track=track, lines=lines)
 
 W = 62
 print("=" * W)

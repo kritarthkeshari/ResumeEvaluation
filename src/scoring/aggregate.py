@@ -7,9 +7,9 @@ from src.scoring.formatting import score as _formatting
 from src.scoring.feedback   import attach as _attach
 from src.taxonomy import normalize_track
 
-def evaluate(sections, pdf_path=None, jd_text=None, track="btech"):
+def evaluate(sections, pdf_path=None, jd_text=None, track="btech", lines=None):
     track = normalize_track(track)
-    subs = [_formatting(sections, pdf_path), _syntactical(sections),
+    subs = [_formatting(sections, pdf_path), _syntactical(sections, lines),
             _content(sections, jd_text, track), _structure(sections, track)]
     total = sum(s.score for s in subs)
     pct = total / (5 * len(subs)) * 100

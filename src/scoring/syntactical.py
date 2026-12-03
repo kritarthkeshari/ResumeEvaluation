@@ -9,6 +9,29 @@ import shutil
 from src.scoring.common import SubScore, BANDS
 from src.taxonomy import ALL_SKILLS
 _URL = re.compile(r"(?:https?://|www\.)\S+|\b[\w.-]+@[\w.-]+|\b[\w-]+\.(?:com|org|net|io|dev|in|co|edu)\b\S*", re.I)
+
+# Long dashes (em —, en –, figure ‒, horizontal ―). A dash BETWEEN TWO DATES is a
+# legitimate date range (e.g. "Jun 2023 – Aug 2023", "2021 – Present") and is allowed;
+# only long dashes left in prose are flagged.
+_LONG_DASH = "‒–—―"
+_DATE_TOK = (r"(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*,?\s*)?"
+             r"(?:19|20)\d{2}|present|current|ongoing")
+_DATE_RANGE_DASH = re.compile(rf"(?:{_DATE_TOK})\s*[{_LONG_DASH}]\s*(?:{_DATE_TOK})", re.I)
+
+
+def _glued_symbols(text):
+    """Missing space around '&' that glues real words together (e.g. 'Sales&Marketing',
+    'Awards&Achievements'). Initialisms like R&D, Q&A, P&L, AT&T are left alone because
+    the letter run touching '&' is under 3 characters. Returns (count, examples)."""
+    count, examples = 0, []
+    for m in re.finditer(r"[A-Za-z]*&[A-Za-z]*", text):
+        tok = m.group(0)
+        left, right = tok.split("&", 1)
+        if len(left) >= 3 or len(right) >= 3:       # a real word touches '&' with no space
+            count += 1
+            if len(examples) < 5:
+                examples.append(tok)
+    return count, examples
 # --------------------------------------------------------------------
 # Words a spellchecker wrongly flags on technical / business resumes.
 # Built from the UNION of every track so neither a tech nor an MBA resume
@@ -259,12 +282,25 @@ def _count_issues(text):
     return grammar, spelling, flagged
 
 
-def score(sections):
-    """Return the syntactical structure score (strict, 1-5)."""
+def score(sections, lines=None):
+    """Return the syntactical structure score (strict, 1-5).
 
-    raw = "\n".join(l.text for lines in sections.values() for l in lines)
+    `lines` (the pre-segmentation Line list) is optional; when given, the spacing
+    check also covers HEADINGS, whose text the segmenter folds into section keys."""
+
+    raw = "\n".join(l.text for ls in sections.values() for l in ls)
     text = _URL.sub(" ", raw)                     # strip URLs/emails/handles first
     words = len(re.findall(r"[A-Za-z']+", text))
+
+    # Count long dashes left in PROSE (date-range dashes stripped first), since a dash
+    # inside a date range is legitimate. Any remaining in prose costs a band below.
+    prose = _DATE_RANGE_DASH.sub(" ", raw)
+    long_dashes = len(re.findall(rf"[{_LONG_DASH}]", prose))
+
+    # Missing space around '&' (headings + body). Uses the full line list when provided
+    # so headings are covered too; otherwise falls back to the body text.
+    scan = _URL.sub(" ", "\n".join(l.text for l in lines)) if lines else text
+    glued_n, glued_ex = _glued_symbols(scan)
 
     # Too little prose to judge grammar meaningfully -> flag, don't fake a 5.
     if words < 40:
@@ -274,7 +310,9 @@ def score(sections):
             band=BANDS[2],
             reason=f"only {words} words of text — too little to assess writing quality reliably",
             details={"grammar": 0, "spelling": 0, "words": words, "per_100": 0.0,
-                     "examples": [], "engine": "none (insufficient text)"},
+                     "examples": [], "long_dashes": long_dashes,
+                     "glued_spacing": glued_n, "glued_examples": glued_ex,
+                     "engine": "none (insufficient text)"},
         )
 
     grammar, spelling, flagged = _count_issues(text)
@@ -290,12 +328,21 @@ def score(sections):
     elif per100 <= 7.0: score_value = 2
     else:               score_value = 1
 
+    # Extra, non-grammar writing faults: long dashes (−1) and missing space around '&'
+    # (−1, or −2 when there are 3+). Combined special penalty is capped at 2 bands.
+    special = ((1 if long_dashes else 0)
+               + (2 if glued_n >= 3 else 1 if glued_n else 0))
+    score_value = max(1, score_value - min(special, 2))
+
     note = "" if _tool() is not None else " [reduced check: grammar engine unavailable]"
     reason = (
         f"{total} issue(s) in {words} words "
         f"({per100:.1f} per 100 words): "
         f"{grammar} grammar/punctuation, "
-        f"{spelling} spelling" + note
+        f"{spelling} spelling"
+        + (f"; {long_dashes} long dash(es) — replace with hyphens" if long_dashes else "")
+        + (f"; {glued_n} missing space(s) around '&' (e.g. {glued_ex[0]})" if glued_n else "")
+        + note
     )
 
     return SubScore(
@@ -309,6 +356,9 @@ def score(sections):
             "words": words,
             "per_100": round(per100, 2),
             "examples": flagged[:8],
+            "long_dashes": long_dashes,
+            "glued_spacing": glued_n,
+            "glued_examples": glued_ex,
             "engine": engine,
         },
     )
