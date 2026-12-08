@@ -7,12 +7,13 @@ run_score.py calls, just returns JSON instead of printing to console.
 Run with:   python app.py
 Then open:  http://localhost:5000
 """
+import utils.transport
+import utils.session
 import os
 import tempfile
 from dataclasses import asdict
 
-from flask import Flask, request, jsonify, send_from_directory
-from flask_cors import CORS
+from flask import Flask, request, jsonify, send_from_directory, redirect
 
 import os as _os
 from src.ingest import extract_resume, is_pdf, SUPPORTED_EXTS
@@ -20,10 +21,11 @@ from src.segment import segment as segment_lines
 from src.extract import find_skills
 from src.scoring.aggregate import evaluate
 from src.taxonomy import normalize_track
+from src.auth import init_auth, current_user, login_required
 #from src.report import parse_confidence  # <- confirm this matches your report.py signature
 
 app = Flask(__name__, static_folder="static", static_url_path="")
-CORS(app)  # allows the frontend to call this API even if served from a different origin
+init_auth(app)   # DB + sessions + /api/signup, /api/login, /api/logout, /api/me
 
 # Warm the slim NLP model at import. With `gunicorn --preload` this loads once in
 # the master process and is shared across workers via copy-on-write, so the model
@@ -37,10 +39,25 @@ except Exception:                                    # model missing -> fail on 
 
 @app.route("/")
 def home():
+    if not current_user():
+        return redirect("/login")
     return send_from_directory(app.static_folder, "index.html")
 
 
+@app.route("/login")
+def login_page():
+    if current_user():
+        return redirect("/")
+    return send_from_directory(app.static_folder, "login.html")
+
+
+@app.route("/healthz")
+def healthz():
+    return "ok"
+
+
 @app.route("/api/score", methods=["POST"])
+@login_required
 def score_resume():
     if "resume" not in request.files:
         return jsonify({"error": "No resume file was uploaded."}), 400
@@ -53,7 +70,7 @@ def score_resume():
         return jsonify({"error": "Please upload a PDF or Word (.docx) file."}), 400
 
     jd_text = request.form.get("jd_text", "").strip() or None
-    track = normalize_track(request.form.get("track"))   # "btech" (default) or "mba"
+    track = normalize_track(current_user().category)       # from the student's profile; bpharma falls back to btech
 
     tmp_path = None
     try:
