@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeAudit — Log in</title>
+<style>
+  :root { --bg:#14110d; --card:#1e1a14; --ink:#f3ead7; --faint:#a89c85; --gold:#c79a45; --gold-soft:#e2c87e; --err:#ff8b7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--ink);
+         font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding:20px; }
+  .card { width:100%; max-width:430px; background:var(--card); border:1px solid rgba(226,200,126,.2);
+          border-radius:16px; padding:28px; }
+  h1 { margin:0 0 4px; font-size:24px; color:var(--gold-soft); }
+  .sub { margin:0 0 20px; color:var(--faint); font-size:14px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:18px; }
+  .tab { padding:10px; border-radius:10px; border:1px solid rgba(226,200,126,.25); background:transparent;
+         color:var(--faint); cursor:pointer; font-size:14px; }
+  .tab.active { background:rgba(199,154,69,.16); color:var(--gold-soft); border-color:var(--gold); }
+  label { display:block; font-size:12px; color:var(--faint); margin:12px 0 5px; }
+  input, select { width:100%; padding:11px 12px; border-radius:10px; border:1px solid rgba(226,200,126,.25);
+                  background:#14110d; color:var(--ink); font-size:14px; }
+  input:focus, select:focus { outline:2px solid var(--gold); border-color:var(--gold); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button.submit { width:100%; margin-top:20px; padding:12px; border:0; border-radius:10px; cursor:pointer;
+                  background:var(--gold); color:#1a1408; font-weight:600; font-size:15px; }
+  button.submit:disabled { opacity:.6; cursor:wait; }
+  .error { color:var(--err); font-size:13px; margin:12px 0 0; min-height:18px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>ResumeAudit</h1>
+  <p class="sub">For KIET students — use your <b>@kiet.edu</b> email.</p>
+
+  <div class="tabs">
+    <button type="button" class="tab active" id="tabLogin">Log in</button>
+    <button type="button" class="tab" id="tabSignup">Sign up</button>
+  </div>
+
+  <form id="form" novalidate>
+    <div id="signupOnly" hidden>
+      <label for="name">Full name</label>
+      <input id="name" autocomplete="name">
+    </div>
+
+    <label for="email">College email</label>
+    <input id="email" type="email" placeholder="yourname@kiet.edu" autocomplete="email">
+
+    <label for="password">Password <span id="pwHint" hidden>(min 8 characters)</span></label>
+    <input id="password" type="password" autocomplete="current-password">
+
+    <div id="signupFields" hidden>
+      <label for="category">Category</label>
+      <select id="category"></select>
+      <div class="row">
+        <div><label for="branch">Branch</label><select id="branch"></select></div>
+        <div><label for="year">Year</label><select id="year"></select></div>
+      </div>
+    </div>
+
+    <button class="submit" id="submitBtn" type="submit">Log in</button>
+    <p class="error" id="err" role="alert"></p>
+  </form>
+</div>
+
+<script>
+  let mode = 'login', OPTS = null;
+  const $ = id => document.getElementById(id);
+
+  function setMode(m) {
+    mode = m;
+    const signup = m === 'signup';
+    $('tabLogin').classList.toggle('active', !signup);
+    $('tabSignup').classList.toggle('active', signup);
+    $('signupOnly').hidden = !signup;
+    $('signupFields').hidden = !signup;
+    $('pwHint').hidden = !signup;
+    $('password').autocomplete = signup ? 'new-password' : 'current-password';
+    $('submitBtn').textContent = signup ? 'Create account' : 'Log in';
+    $('err').textContent = '';
+  }
+  $('tabLogin').onclick = () => setMode('login');
+  $('tabSignup').onclick = () => setMode('signup');
+
+  function fillDependent() {
+    const c = OPTS.categories[$('category').value];
+    $('branch').innerHTML = c.branches.map(b => `<option>${b}</option>`).join('');
+    $('year').innerHTML = Array.from({length: c.years}, (_, i) => `<option value="${i+1}">Year ${i+1}</option>`).join('');
+  }
+  fetch('/api/options').then(r => r.json()).then(o => {
+    OPTS = o;
+    $('category').innerHTML = Object.entries(o.categories).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+    $('category').onchange = fillDependent;
+    fillDependent();
+  });
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('email').value.trim().toLowerCase();
+    $('err').textContent = '';
+    if (!email.endsWith('@kiet.edu')) { $('err').textContent = 'Please use your @kiet.edu email.'; return; }
+
+    const body = { email, password: $('password').value };
+    if (mode === 'signup') {
+      Object.assign(body, { name: $('name').value.trim(), category: $('category').value,
+                            branch: $('branch').value, year: $('year').value });
+    }
+    $('submitBtn').disabled = true;
+    try {
+      const res = await fetch('/api/' + mode, { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      window.location.href = '/';
+    } catch (err) {
+      $('err').textContent = err.message;
+    } finally {
+      $('submitBtn').disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

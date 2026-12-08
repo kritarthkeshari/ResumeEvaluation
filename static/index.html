@@ -119,6 +119,17 @@
   .brand-word { font-family: var(--serif); font-weight: 600; font-size: 19px; letter-spacing: -0.01em; color: var(--ink); }
   .brand-word em { font-style: normal; color: var(--gold-ink); }
   .nav { display: flex; align-items: center; gap: 8px; }
+  .nav-user { font-size: 13px; color: var(--ink); padding: 0 6px; white-space: nowrap; }
+  .nav-logout {
+    font: inherit; font-size: 13px; cursor: pointer; padding: 7px 14px; border-radius: 999px;
+    background: transparent; color: var(--ink); border: 1px solid rgba(28,24,19,0.25);
+  }
+  .nav-logout:hover { background: rgba(28,24,19,0.06); }
+  .profile-chip {
+    padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5;
+    border: 1px solid rgba(226,200,126,0.35); background: rgba(199,154,69,0.1); color: var(--rail-ink);
+  }
+  .profile-chip b { color: var(--gold-soft); font-weight: 600; }
   .nav-link {
     font-size: 13px; font-weight: 500; color: var(--ink-soft); padding: 8px 13px; border-radius: 999px;
     transition: color 0.2s var(--ease), background 0.2s var(--ease);
@@ -429,6 +440,8 @@
         <a class="nav-link" href="#grades">What we grade</a>
         <a class="nav-link" href="#tool">The rubric</a>
         <a class="nav-cta" href="#tool">Score a resume</a>
+        <span class="nav-user" id="navUser"></span>
+        <button type="button" class="nav-logout" id="logoutBtn">Log out</button>
       </nav>
     </div>
   </header>
@@ -460,25 +473,14 @@
           <div class="rail-head">
             <p class="rail-step">Run the audit</p>
             <h2 class="rail-title">Upload &amp; score</h2>
-            <p class="rail-sub">Pick a track, drop in a PDF or Word file, and get a graded report in seconds.</p>
+            <p class="rail-sub">Drop in a PDF or Word file and get a graded report in seconds.</p>
           </div>
 
           <div class="form-wrap">
             <form id="scoreForm" novalidate>
               <div class="field">
-                <label class="field-label">Candidate track</label>
-                <div class="track-toggle" role="radiogroup" aria-label="Candidate track">
-                  <label class="track-opt">
-                    <input type="radio" name="track" value="btech" checked>
-                    <span class="track-name">B.Tech</span>
-                    <span class="track-desc">Engineering &amp; software</span>
-                  </label>
-                  <label class="track-opt">
-                    <input type="radio" name="track" value="mba">
-                    <span class="track-name">MBA</span>
-                    <span class="track-desc">Business &amp; management</span>
-                  </label>
-                </div>
+                <label class="field-label">Scoring as</label>
+                <div class="profile-chip" id="profileChip">Loading your profile…</div>
               </div>
 
               <div class="field">
@@ -601,9 +603,28 @@
   const resultsPane = document.getElementById('resultsPane');
   const sampleBtn = document.getElementById('sampleBtn');
 
-  // ── BACKEND CONTRACT: POST /api/score, FormData{resume, track, jd_text?} ──
+  // ── BACKEND CONTRACT: POST /api/score, FormData{resume, jd_text?} (track comes from the logged-in user's profile) ──
   const API_URL = '/api/score';
-  const TRACK_LABELS = { btech: 'B.Tech', mba: 'MBA' };
+  const TRACK_LABELS = { btech: 'B.Tech', mba: 'MBA', bpharma: 'B.Pharma' };
+
+  // ── AUTH: who is logged in? ──
+  const CATEGORY_LABELS = { btech: 'B.Tech', bpharma: 'B.Pharma', mba: 'MBA' };
+  fetch('/api/me')
+    .then(r => { if (r.status === 401) { window.location.href = '/login'; return null; } return r.json(); })
+    .then(d => {
+      if (!d || !d.user) return;
+      const u = d.user;
+      document.getElementById('navUser').textContent = u.name;
+      document.getElementById('profileChip').innerHTML =
+        '<b>' + escapeHtml(CATEGORY_LABELS[u.category] || u.category) + '</b> · ' +
+        escapeHtml(u.branch) + ' · Year ' + u.year;
+    })
+    .catch(() => {});
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
+    window.location.href = '/login';
+  });
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stacked = () => window.matchMedia('(max-width: 920px)').matches;
@@ -656,16 +677,14 @@
     if (!file) { showError('Choose a PDF or Word file first.'); return; }
     if (!/\.(pdf|docx)$/i.test(file.name)) { showError("Unsupported file — upload a PDF or Word (.docx) resume."); return; }
 
-    const track = (document.querySelector('input[name="track"]:checked') || {}).value || 'btech';
-
     const formData = new FormData();
     formData.append('resume', file);
-    formData.append('track', track);
     if (jdInput.value.trim()) formData.append('jd_text', jdInput.value.trim());
 
     setLoading(true);
     try {
       const res = await fetch(API_URL, { method: 'POST', body: formData });
+      if (res.status === 401) { window.location.href = '/login'; return; }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Scoring failed. Try again.');
       renderResults(data);

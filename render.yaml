@@ -10,7 +10,7 @@ services:
     # --preload loads the model once in the master and shares it across workers;
     # a burst of requests queues (backlog) instead of being dropped.
     startCommand: gunicorn app:app --preload --bind 0.0.0.0:$PORT --timeout 120 --graceful-timeout 30 --backlog 2048
-    healthCheckPath: /
+    healthCheckPath: /healthz   # "/" now redirects to /login, so use a plain 200 endpoint
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
@@ -20,3 +20,10 @@ services:
       # tier runs out of memory, lower to 1 (Render shows OOM in the logs).
       - key: WEB_CONCURRENCY
         value: "2"
+      # signs the login cookies — Render generates a random value once
+      - key: SECRET_KEY
+        generateValue: true
+      # Postgres connection string (Neon / Supabase / Render Postgres).
+      # sync:false = Render asks you to paste it in the dashboard, so it never lives in git.
+      - key: DATABASE_URL
+        sync: false
