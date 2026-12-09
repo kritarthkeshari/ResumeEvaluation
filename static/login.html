@@ -58,6 +58,8 @@
         <div><label for="branch">Branch</label><select id="branch"></select></div>
         <div><label for="year">Year</label><select id="year"></select></div>
       </div>
+      <label for="sec">Section</label>
+      <input id="sec" placeholder="e.g. A, B, CS-1">
     </div>
 
     <button class="submit" id="submitBtn" type="submit">Log in</button>
@@ -105,7 +107,8 @@
     const body = { email, password: $('password').value };
     if (mode === 'signup') {
       Object.assign(body, { name: $('name').value.trim(), category: $('category').value,
-                            branch: $('branch').value, year: $('year').value });
+                            branch: $('branch').value, sec: $('sec').value.trim().toUpperCase(),
+                            year: $('year').value });
     }
     $('submitBtn').disabled = true;
     try {

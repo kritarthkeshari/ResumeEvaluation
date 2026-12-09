@@ -10,6 +10,7 @@ Then open:  http://localhost:5000
 import os
 import tempfile
 from dataclasses import asdict
+from datetime import datetime, timezone
 
 from flask import Flask, request, jsonify, send_from_directory, redirect
 
@@ -19,7 +20,15 @@ from src.segment import segment as segment_lines
 from src.extract import find_skills
 from src.scoring.aggregate import evaluate
 from src.taxonomy import normalize_track
-from src.auth import init_auth, current_user, login_required
+from src.auth import (
+    init_auth,
+    current_user,
+    login_required,
+    admin_required,
+    db,
+    User,
+    ResumeEvaluation,
+)
 #from src.report import parse_confidence  # <- confirm this matches your report.py signature
 
 app = Flask(__name__, static_folder="static", static_url_path="")
@@ -54,6 +63,32 @@ def healthz():
     return "ok"
 
 
+@app.get("/api/admin/evaluations")
+@admin_required
+def admin_evaluations():
+    rows = (
+        db.session.query(ResumeEvaluation, User)
+        .join(User, ResumeEvaluation.user_id == User.id)
+        .order_by(ResumeEvaluation.evaluated_at.desc())
+        .all()
+    )
+    return jsonify([
+        {
+            "id": ev.id,
+            "user_email": usr.email,
+            "user_name": usr.name,
+            "sec": usr.sec,
+            "count": ev.count,
+            "filename": ev.filename,
+            "score": ev.score,
+            "result": ev.result,
+            "timestamps": ev.timestamps,
+            "evaluated_at": ev.evaluated_at.isoformat(),
+        }
+        for ev, usr in rows
+    ])
+
+
 @app.route("/api/score", methods=["POST"])
 @login_required
 def score_resume():
@@ -85,6 +120,34 @@ def score_resume():
         result = evaluate(sections, pdf_path=pdf_path, jd_text=jd_text, track=track, lines=lines)
         skills = sorted(find_skills(sections, track))
 
+        user = current_user()
+        new_score = str(round(float(result["percent"]), 1))
+        new_result = str(result.get("overall_band", ""))
+        now_utc = datetime.now(timezone.utc)
+        ts_str = now_utc.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+
+        existing = ResumeEvaluation.query.filter_by(user_id=user.id).first()
+        if existing:
+            existing.count = (existing.count or 1) + 1
+            existing.filename = f"{existing.filename} | {resume_file.filename}"
+            existing.score = f"{existing.score} | {new_score}"
+            existing.result = f"{existing.result} | {new_result}" if existing.result else new_result
+            existing.timestamps = f"{existing.timestamps} | {ts_str}" if existing.timestamps else ts_str
+            existing.evaluated_at = now_utc
+        else:
+            db.session.add(
+                ResumeEvaluation(
+                    user_id=user.id,
+                    count=1,
+                    filename=resume_file.filename,
+                    score=new_score,
+                    result=new_result,
+                    timestamps=ts_str,
+                    evaluated_at=now_utc,
+                )
+            )
+        db.session.commit()
+
         return jsonify({
             "track": track,
             "subscores": [asdict(s) for s in result["subscores"]],
@@ -98,6 +161,7 @@ def score_resume():
         })
 
     except Exception as e:
+        db.session.rollback()
         app.logger.exception("Scoring failed")
         return jsonify({"error": f"Scoring failed: {e}"}), 500
 
