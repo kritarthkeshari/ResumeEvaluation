@@ -614,7 +614,13 @@
     .then(d => {
       if (!d || !d.user) return;
       const u = d.user;
-      document.getElementById('navUser').textContent = u.name;
+      const navUser = document.getElementById('navUser');
+      if (u.role === 'admin') {
+        navUser.innerHTML =
+          '<a href="/admin/evaluations" class="nav-link" style="font-weight:600;color:var(--emerald-ink);padding:4px 8px;">Admin</a>';
+      } else {
+        navUser.textContent = u.name;
+      }
       document.getElementById('profileChip').innerHTML =
         '<b>' + escapeHtml(CATEGORY_LABELS[u.category] || u.category) + '</b> · ' +
         escapeHtml(u.branch) + ' · Year ' + u.year;
