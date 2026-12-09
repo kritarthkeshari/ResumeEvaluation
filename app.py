@@ -7,6 +7,8 @@ run_score.py calls, just returns JSON instead of printing to console.
 Run with:   python app.py
 Then open:  http://localhost:5000
 """
+import utils.transport
+import utils.session
 import os
 import tempfile
 from dataclasses import asdict
@@ -61,6 +63,12 @@ def login_page():
 @app.route("/healthz")
 def healthz():
     return "ok"
+
+
+@app.get("/admin/evaluations")
+@admin_required
+def admin_evaluations_page():
+    return send_from_directory(app.static_folder, "admin_evaluations.html")
 
 
 @app.get("/api/admin/evaluations")

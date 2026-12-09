@@ -11,12 +11,10 @@ env/
 
 # Local tooling / editor
 .claude/
-.vscode/
 tempCodeRunnerFile.py
 
 # Runtime / data
 *.log
-.env
 data/jd.txt
 uploads/
 
@@ -25,3 +23,5 @@ uploads/
 Thumbs.db
 
 instance/
+config.bat
+node_modules

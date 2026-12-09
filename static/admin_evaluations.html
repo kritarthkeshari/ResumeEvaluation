@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeAudit — Admin Evaluations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: #EFEAE0;
+    --paper: #FFFDF8;
+    --ink: #1C1813;
+    --ink-soft: #595248;
+    --ink-faint: #938A7B;
+    --line: #E8E1D3;
+    --line-soft: #F1ECE1;
+    --rail-1: #0C2B22;
+    --rail-2: #081d17;
+    --rail-ink: #F3EFE4;
+    --emerald: #0F6B4A;
+    --emerald-ink: #0A4C34;
+    --emerald-wash: #E4F0EA;
+    --gold: #C79A45;
+    --gold-soft: #E4C87E;
+    --gold-ink: #8A6517;
+    --gold-wash: #F6EDD8;
+    --ni: #B2423C;
+    --ni-wash: #F8E8E5;
+    --serif: 'Fraunces', 'Georgia', serif;
+    --sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --maxw: 1180px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background-color: var(--canvas);
+    background-image:
+      radial-gradient(1200px 680px at 85% -4%, rgba(199,154,69,0.10), transparent 60%),
+      radial-gradient(1100px 820px at -8% 42%, rgba(15,107,74,0.07), transparent 55%);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .wrap {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 0 clamp(16px, 4vw, 40px);
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(247,243,235,0.75);
+    backdrop-filter: saturate(170%) blur(18px);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand-word {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 19px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .brand-word em { font-style: normal; color: var(--gold-ink); }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .btn-pill {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 15px;
+    border-radius: 999px;
+    border: 1px solid var(--emerald);
+    background: var(--emerald-wash);
+    color: var(--emerald-ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .btn-ghost {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(28,24,19,0.2);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .hero-strip {
+    padding: 36px 0 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold-ink);
+    background: var(--gold-wash);
+    border: 1px solid rgba(199,154,69,0.3);
+    border-radius: 999px;
+    padding: 5px 12px;
+    display: inline-block;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  h1 em { font-style: italic; color: var(--emerald); }
+  .sub { color: var(--ink-soft); margin: 6px 0 0; font-size: 14px; }
+
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 24px 54px -36px rgba(14,30,22,0.35);
+    margin-bottom: 48px;
+  }
+
+  .status-banner {
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .status-banner.err {
+    display: block;
+    background: var(--ni-wash);
+    color: var(--ni);
+    border: 1px solid rgba(178,66,60,0.28);
+  }
+  .status-banner.info {
+    display: block;
+    background: var(--emerald-wash);
+    color: var(--emerald-ink);
+    border: 1px solid rgba(15,107,74,0.25);
+  }
+
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 960px;
+  }
+  th {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    background: #faf6ee;
+    white-space: nowrap;
+  }
+  td {
+    padding: 14px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: top;
+    color: var(--ink);
+    font-size: 13px;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  .stack-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stack-line {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .badge-count {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 12px;
+    background: var(--gold-wash);
+    color: var(--gold-ink);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .muted { color: var(--ink-soft); font-size: 12px; }
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand-word" href="/">Resume<em>Audit</em></a>
+      <div class="header-actions">
+        <a class="btn-ghost" href="/">Scorer</a>
+        <button type="button" class="btn-pill" id="refreshBtn">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero-strip">
+      <div>
+        <span class="eyebrow">Admin Console · Live PostgreSQL</span>
+        <h1>Student <em>evaluations</em></h1>
+        <p class="sub">Aggregated resume audit history loaded automatically after admin login.</p>
+      </div>
+      <div class="mono muted" id="summaryMeta">Loading records...</div>
+    </div>
+
+    <section class="card">
+      <div id="statusBox" class="status-banner"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Section</th>
+              <th>Checks</th>
+              <th>Filenames</th>
+              <th>Scores</th>
+              <th>Results</th>
+              <th>Timestamps</th>
+              <th>Last Evaluated</th>
+            </tr>
+          </thead>
+          <tbody id="evalBody">
+            <tr><td colspan="8" class="muted">Fetching evaluation records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const statusBox = document.getElementById('statusBox');
+    const evalBody = document.getElementById('evalBody');
+    const summaryMeta = document.getElementById('summaryMeta');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    function showStatus(type, msg) {
+      statusBox.className = 'status-banner ' + type;
+      statusBox.textContent = msg;
+    }
+
+    function clearStatus() {
+      statusBox.className = 'status-banner';
+      statusBox.textContent = '';
+    }
+
+    function esc(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function splitPipe(val) {
+      if (val === null || val === undefined || val === '') return [];
+      return String(val)
+        .split('|')
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function alignedStacks(r) {
+      const files = splitPipe(r.filename);
+      const scores = splitPipe(r.score);
+      const results = splitPipe(r.result);
+      const times = splitPipe(r.timestamps);
+      const maxLen = Math.max(files.length, scores.length, results.length, times.length);
+
+      if (!maxLen) {
+        return {
+          filesHtml: '<span class="stack-line">-</span>',
+          scoresHtml: '<span class="stack-line">-</span>',
+          resultsHtml: '<span class="stack-line">-</span>',
+          timesHtml: '<span class="stack-line">-</span>'
+        };
+      }
+
+      const fLines = [];
+      const sLines = [];
+      const rLines = [];
+      const tLines = [];
+
+      for (let i = 0; i < maxLen; i++) {
+        fLines.push(`<span class="stack-line">${esc(files[i] ?? '-')}</span>`);
+        sLines.push(`<span class="stack-line">${esc(scores[i] ?? '-')}</span>`);
+        rLines.push(`<span class="stack-line">${esc(results[i] ?? '-')}</span>`);
+        tLines.push(`<span class="stack-line">${esc(times[i] ?? '-')}</span>`);
+      }
+
+      return {
+        filesHtml: fLines.join(''),
+        scoresHtml: sLines.join(''),
+        resultsHtml: rLines.join(''),
+        timesHtml: tLines.join('')
+      };
+    }
+
+    async function loadEvaluations() {
+      clearStatus();
+      evalBody.innerHTML = '<tr><td colspan="8" class="muted">Loading evaluation records...</td></tr>';
+
+      try {
+        const res = await fetch('/api/admin/evaluations', { credentials: 'same-origin' });
+        if (res.status === 401 || res.status === 403) {
+          showStatus('err', 'Admin access required. Please log in with your admin credentials first.');
+          evalBody.innerHTML = '<tr><td colspan="8" class="muted">Unauthorized view.</td></tr>';
+          summaryMeta.textContent = 'Access restricted';
+          return;
+        }
+        if (!res.ok) {
+          throw new Error('Failed to load evaluations (' + res.status + ')');
+        }
+
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.evaluations || data.records || []);
+
+        summaryMeta.textContent = rows.length + ' student record(s)';
+        if (!rows.length) {
+          evalBody.innerHTML = '<tr><td colspan="8" class="muted">No resume evaluations recorded yet.</td></tr>';
+          return;
+        }
+
+        evalBody.innerHTML = rows.map((r) => {
+          const student = r.student_name || r.name || r.user_email || r.email || ('User #' + (r.user_id ?? ''));
+          const emailSub = r.email && student !== r.email ? `<div class="muted">${esc(r.email)}</div>` : '';
+          const stacks = alignedStacks(r);
+          return `
+            <tr>
+              <td style="white-space:nowrap;"><strong>${esc(student)}</strong>${emailSub}</td>
+              <td class="mono" style="white-space:nowrap;">${esc(r.sec ?? r.section ?? '-')}</td>
+              <td style="white-space:nowrap;"><span class="badge-count">${esc(r.count ?? 0)}</span></td>
+              <td class="mono"><div class="stack-lines">${stacks.filesHtml}</div></td>
+              <td class="mono"><div class="stack-lines">${stacks.scoresHtml}</div></td>
+              <td><div class="stack-lines">${stacks.resultsHtml}</div></td>
+              <td class="mono muted"><div class="stack-lines">${stacks.timesHtml}</div></td>
+              <td class="mono muted" style="white-space:nowrap;">${esc(r.evaluated_at ?? '-')}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        showStatus('err', err.message || 'Unable to fetch evaluation records.');
+        evalBody.innerHTML = '<tr><td colspan="8" class="muted">Could not load data.</td></tr>';
+        summaryMeta.textContent = 'Error';
+      }
+    }
+
+    refreshBtn.addEventListener('click', loadEvaluations);
+    window.addEventListener('DOMContentLoaded', loadEvaluations);
+  </script>
+</body>
+</html>
