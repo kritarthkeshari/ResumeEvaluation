@@ -11,7 +11,6 @@ env/
 
 # Local tooling / editor
 .claude/
-.vscode/
 tempCodeRunnerFile.py
 
 # Runtime / data
@@ -22,3 +21,7 @@ uploads/
 # OS
 .DS_Store
 Thumbs.db
+
+instance/
+config.bat
+node_modules
